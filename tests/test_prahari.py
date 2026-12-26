@@ -61,9 +61,9 @@ class TestPrahari(unittest.TestCase):
         for (d, r), q in used.items():
             self.assertLessEqual(q, c["depots"][d]["stock"][r])
 
-        bad = {"shipments": [{"depot": "D1", "zone": "Z1", "resource": "medkit", "qty": 9999, "edges": ["BR2"]}],
+        bad = {"shipments": [{"depot": "MUM-DEP", "zone": "MUM", "resource": "medkit", "qty": 9999, "edges": ["ADYR-BR"]}],
                "stats": p["stats"]}
-        bad_chk = verify(bad, c["depots"], c["zones"], c["roads"], ["BR2"])
+        bad_chk = verify(bad, c["depots"], c["zones"], c["roads"], ["ADYR-BR"])
         self.assertFalse(bad_chk["ok"])
         self.assertGreaterEqual(len(bad_chk["errors"]), 2)
 
@@ -77,7 +77,7 @@ class TestPrahari(unittest.TestCase):
         self.assertEqual(dups, 1)
 
         incs = [rules_extract(r, self.cfg["zones"], i + 1) for i, r in enumerate(kept)]
-        hi = [a for a in incs if "Z2" in a["zone"] and "फंसे" in a["raw"]]
+        hi = [a for a in incs if "CHN" in a["zone"] and "फंसे" in a["raw"]]
         self.assertTrue(hi and hi[0]["type"] == "flood_trapped")
 
         inj = [a for a in incs if "prompt_injection" in a["flags"]]
@@ -86,16 +86,20 @@ class TestPrahari(unittest.TestCase):
         self.assertLess(inj[0]["confidence"], 0.4)
 
         dem, _, recon = estimate_demand(self.cfg["zones"], incs)
-        self.assertEqual(dem["Z4"]["medkit"], self.cfg["zones"]["Z4"]["demand"]["medkit"])
+        self.assertEqual(dem["CUD"]["medkit"], self.cfg["zones"]["CUD"]["demand"]["medkit"])
         self.assertIsInstance(recon, list)
 
     def test_fleet_auction_kill_and_estop(self):
         c = self.cfg
-        fl = Fleet(c["robots"], c["depots"], c["zones"], c["geofence"])
-        t = fl.add_task("survey", "Z1", "recon:1", prio=8, auto=True)
+        fl = Fleet(c["robots"], c["depots"], c["zones"], c["geofence"], bbox=c["bbox"])
+        t = fl.add_task("survey", "MUM", "recon:1", prio=8, auto=True)
         self.assertEqual(t["state"], "ACTIVE")
         owner = t["bot_id"]
-        self.assertIn(owner, ("DR-1", "DR-2"))
+        self.assertIn(owner, ("GARUDA-1", "GARUDA-2"))
+
+        snap = fl.snap()
+        self.assertIn("lat", snap["robots"][0])
+        self.assertIn("lon", snap["robots"][0])
 
         fl.kill(owner)
         self.assertEqual(t["state"], "ACTIVE")
@@ -114,25 +118,30 @@ class TestPrahari(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             w.approve(p1["id"], role="viewer", actor="u1")
         self.assertEqual(ctx.exception.status_code, 403)
-        w.approve(p1["id"], role="commander", actor="IC-01")
-        w.blocked.add("BR1")
-        p2 = w.gen_plan("cut:BR1")
+        w.approve(p1["id"], role="commander", actor="NDMA-IC-01")
+        w.blocked.add("NH48-M")
+        p2 = w.gen_plan("cut:NH48-M")
         self.assertGreater(p2["diff"]["total"], 0)
         self.assertTrue(p2["check"]["ok"])
 
     def test_api_smoke(self):
         cl = TestClient(app)
         self.assertEqual(cl.get("/").status_code, 200)
-        self.assertEqual(cl.get("/state").status_code, 200)
+        st = cl.get("/state")
+        self.assertEqual(st.status_code, 200)
+        self.assertIn("regions", st.json())
+        self.assertIn("MUM", st.json()["zones"])
+        self.assertIn("CHN", st.json()["zones"])
+        self.assertIn("BOB", st.json()["zones"])
         r = cl.post("/sim/seed")
         self.assertEqual(r.status_code, 200)
-        r2 = cl.post("/roads/BR1/toggle")
+        r2 = cl.post("/roads/ATAL-BR/toggle")
         self.assertEqual(r2.status_code, 200)
         self.assertIn("diff", r2.json())
         self.assertEqual(cl.post("/fleet/estop", json={"on": True}).json()["estop"], True)
         self.assertEqual(cl.post("/fleet/estop", json={"on": False}).json()["estop"], False)
 
-        wi = cl.post("/whatif", json={"block": ["BR1"]})
+        wi = cl.post("/whatif", json={"block": ["GODA-BR"]})
         self.assertEqual(wi.status_code, 200)
         self.assertIn("delta_worst", wi.json())
         incs = cl.get("/state").json()["incidents"]
@@ -141,8 +150,14 @@ class TestPrahari(unittest.TestCase):
             iid = unv[0]["incident_id"]
             self.assertEqual(cl.post(f"/incidents/{iid}/verify", json={}).status_code, 200)
             self.assertEqual(cl.post(f"/incidents/{iid}/dismiss", json={}).status_code, 200)
-        self.assertEqual(cl.post("/fleet/rescue", json={"zone": "Z2"}).status_code, 200)
+        self.assertEqual(cl.post("/fleet/rescue", json={"zone": "CHN"}).status_code, 200)
         self.assertEqual(cl.get("/export").status_code, 200)
+
+        live = cl.get("/live/intel")
+        self.assertEqual(live.status_code, 200)
+        sites = live.json()["sites"]
+        for k in ("mumbai", "chennai", "bay_of_bengal"):
+            self.assertIn(k, sites)
 
     def test_benchmark_30_seeds(self):
         r = run_bench(30, self.cfg)

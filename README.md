@@ -1,12 +1,12 @@
-# PRAHARI: Crisis Intelligence & Master Strategy Engine
-
 <p align="center">
   <img src="./web/logo.jpg" alt="PRAHARI — Crisis Intelligence & Master Strategy" width="420">
 </p>
 
+# PRAHARI: Crisis Intelligence & Master Strategy Engine
+
 > **Sense → Decide → Approve → Act → Re-plan.** An adaptive decision engine that rations scarce resources and orchestrates autonomous robots during extreme crises, with a human in command.
 
-**Track:** AI & Autonomous Systems · **Demo scenario:** urban flood (`flood_city`, synthetic) · **Status:** working prototype (local + Vercel ready)
+**Track:** AI & Autonomous Systems · **Demo scenario:** `india_coastal_ops` (India — Mumbai, Chennai, Bay of Bengal) · **Status:** working prototype (local + Vercel ready)
 
 ---
 
@@ -38,20 +38,21 @@ In the first hours of a disaster:
 ## 3. Feature Status
 
 ### Implemented
-- [x] Cached NDMA SACHET-style CAP XML alert ingestion (`data/sachet_sample.xml`)
-- [x] Raw text report intake in English, Hinglish, and Hindi (Devanagari) + sensor `key=value` parsing
+- [x] Live **NDMA SACHET** CAP RSS fetch (`sachet.ndma.gov.in`) with automatic cached fallback (`data/sachet_sample.xml`)
+- [x] Live **Open-Meteo** weather & marine telemetry (`services/ingest/live.py`) for **Mumbai**, **Chennai**, and the **Bay of Bengal** (temp, humidity, rain, wind, gusts, wave height & period; 180s cache + offline fallback)
+- [x] Raw text report intake in English, Hinglish, and Hindi (Devanagari) + sensor `key=value` parsing (agency-style IDs like `NDRF-FR-101`, `INCOIS-TG-04`, `BMC-WL-02`)
 - [x] SHA-1 deduplication, source reliability scoring, rumor & prompt-injection flagging
 - [x] Human rumor control: filter incidents (`All` / `Verified` / `Unverified` / `Flagged`) with one-click **Verify** / **Dismiss**
-- [x] Interactive SVG city map with flood river channel, coordinate grid, hover tooltips, animated shipment flows, and geofence boundary
-- [x] Click any road or bridge on the map to cut/reopen it live and view the **plan diff**
+- [x] Real interactive **Leaflet.js** operations map covering **India, Mumbai, Chennai, and Bay of Bengal** with OpenStreetMap **Street** (dark-mode theme-matched) & Esri **Satellite** toggle, region quick-jump buttons, live weather/wave HUD pills, cursor `lat/lon` readout, animated shipment flows, geofence boundary, and automatic **SVG offline fallback**
+- [x] Real Indian depots (`MUM-DEP`, `CHN-DEP`, `VSK-DEP`), zones (`MUM`, `ALB`, `CHN`, `CUD`, `MCL`, `BOB`), and corridors/bridges/sea lanes (`NH48-M`, `ATAL-BR`, `ADYR-BR`, `GODA-BR`, `SEA-CB`, etc.) — click any corridor or bridge to cut/reopen it live and view the **plan diff**
 - [x] Multi-depot, multi-resource fairness-aware rationing with editable policy weights (`λ`, resource weights, per-zone severities) and presets (`Efficiency λ=0`, `Balanced λ=50`, `Equity λ=150`)
 - [x] Independent safety & policy verifier (stock limits, blocked routes, integer quantities, shortfall warnings)
-- [x] Commander approve / reject workflow with reason and SQLite audit log + JSON export
+- [x] Commander approve / reject workflow (`NDMA-IC-01`) with reason and SQLite audit log + JSON export
 - [x] **What-If** preview mode: simulate cutting bridges/roads without mutating live state, inspect `Δ worst` and `Δ fill`, then apply or discard
-- [x] 5 simulated robots (2 survey drones `DR-1`/`DR-2`, 2 ground units `UGV-1`/`UGV-2`, 1 rescue boat `BT-1`) with task auction, kill/revive re-auction drill, battery return, link-loss hold, human-commanded rescue dispatch, and E-STOP
+- [x] 5 simulated robots using Indian agency callsigns (2 survey UAVs `GARUDA-1`/`GARUDA-2`, 2 ground units `VAJRA-1`/`VAJRA-2`, 1 rescue boat `SAGAR-1`) emitting live projected `lat/lon` coordinates, with task auction, kill/revive re-auction drill, battery return, link-loss hold, human-commanded rescue dispatch, and E-STOP
 - [x] Benchmark dashboard comparing **PRAHARI vs Greedy vs FCFS** across `15` / `30` / `50` seeded scenarios (worst-zone shortfall % + weighted unmet demand)
 - [x] Clean control-room UI with official logo, animated orbital preloader, Light/Dark themes, Golden Orange / Lavender Purple / Sprinkle Green button hierarchy, specular sheen & click ripple micro-interactions
-- [x] Offline-ready (zero external CDNs) + **Vercel** serverless deployment config with automatic HTTP polling fallback
+- [x] Offline-resilient (Leaflet falls back automatically to the built-in SVG map when CDN tiles are unavailable) + **Vercel** serverless deployment config with automatic HTTP polling fallback
 
 ### Planned / Future Work
 - [ ] Aerial flood & building damage vision detection (xBD / FloodNet)
@@ -67,12 +68,12 @@ In the first hours of a disaster:
 ```mermaid
 flowchart TB
     subgraph Sources
-        A[CAP XML alerts]
+        A[Live / cached CAP XML alerts]
         B[English & Hindi reports]
-        C[Simulated sensors]
+        C[Open-Meteo weather / marine + sensors]
     end
     subgraph Intelligence
-        D[intake.py: parse & dedup]
+        D[intake.py & live.py: fetch, parse, dedup]
         E[extract.py: rules / optional LLM]
         F[estimate_demand & recon queue]
     end
@@ -133,7 +134,7 @@ If optimization ever fails, it falls back cleanly to a greedy heuristic and flag
 
 ## 6. Robotic Orchestration
 
-**Fleet:** `DR-1`, `DR-2` (survey drones), `UGV-1`, `UGV-2` (ground delivery), `BT-1` (delivery + rescue boat).
+**Fleet:** `GARUDA-1`, `GARUDA-2` (survey UAVs), `VAJRA-1`, `VAJRA-2` (ground delivery), `SAGAR-1` (delivery + rescue boat). Each unit reports projected real-world `lat`/`lon` coordinates over the India operations bounding box.
 
 **Sequential single-item auction:**
 `cost = travel_time + battery_penalty + capability_mismatch - task_priority_bonus`
@@ -155,8 +156,9 @@ If optimization ever fails, it falls back cleanly to a greedy heuristic and flag
 | Backend | Python 3.12+, FastAPI, Pydantic, Uvicorn |
 | Optimization | OR-Tools (optional), SciPy HiGHS MILP (local), pure-Python water-filling fallback (Vercel) |
 | Storage | SQLite (`data/prahari.db` locally; OS temp dir `/tmp/prahari.db` on serverless) |
+| Live Feeds | Open-Meteo Forecast & Marine APIs + NDMA SACHET RSS (stdlib `urllib.request`, 180s cache + offline fallback) |
 | Realtime | WebSocket `/stream` locally; automatic 1.8s HTTP polling fallback on Vercel |
-| Frontend | Zero-dependency HTML, CSS, SVG, vanilla JS (offline-capable, Light/Dark themes) |
+| Frontend | HTML, CSS, vanilla JS + Leaflet.js (OSM Street & Esri Satellite) with automatic SVG offline fallback (Light/Dark themes) |
 | Deployment | Local Python, Docker Compose, or Vercel (`@vercel/python` + `@vercel/static`) |
 
 ---
@@ -183,6 +185,8 @@ If optimization ever fails, it falls back cleanly to a greedy heuristic and flag
 | `POST` | `/fleet/{id}/revive` | Restore an offline robot |
 | `GET` | `/metrics?fresh=1&seeds=30` | Benchmark PRAHARI vs Greedy vs FCFS |
 | `GET` | `/export` | Download current plan, incidents, and audit log JSON |
+| `GET` | `/live/intel?refresh=0` | Live weather, marine waves & NDMA SACHET alerts for Mumbai, Chennai & Bay of Bengal (180s cache, cached fallback offline) |
+| `POST` | `/live/ingest` | Fetch live NDMA SACHET alerts (or cached fallback), ingest with dedup, and re-plan |
 | `POST` | `/sim/seed` | Load cached CAP XML alert + Hindi/English report wave |
 | `POST` | `/sim/reset` | Reset world state and database |
 | `WS` | `/stream` | Live state & telemetry push (local mode) |
@@ -196,12 +200,14 @@ BrainWave/
 ├── api/
 │   └── index.py                # Vercel Python ASGI entrypoint
 ├── data/
-│   ├── flood_city.json         # Synthetic city graph (6 zones, 3 depots, 16 roads/bridges)
-│   ├── reports_seed.json       # Seeded English, Hinglish, Hindi, sensor, duplicate & injection reports
-│   └── sachet_sample.xml       # Cached NDMA SACHET-style CAP RSS sample
+│   ├── india_coastal.json      # India ops graph (Mumbai, Chennai, Bay of Bengal: 6 zones, 3 depots, 16 corridors/sea lanes, real lat/lon)
+│   ├── reports_seed.json       # Seeded English, Hinglish, Hindi, sensor, duplicate & injection reports (agency codes)
+│   └── sachet_sample.xml       # Cached NDMA SACHET-style CAP RSS sample (India fallback)
 ├── services/
-│   ├── ingest/intake.py        # CAP XML, sensor parser, SHA-1 dedup, trust weights
-│   ├── intel/extract.py        # Rules + optional cloud LLM extractor, demand estimator
+│   ├── ingest/
+│   │   ├── intake.py           # CAP XML, sensor parser, SHA-1 dedup, trust weights
+│   │   └── live.py             # Live Open-Meteo weather/marine & NDMA SACHET RSS fetcher (cached fallback)
+│   ├── intel/extract.py        # Rules + optional cloud LLM extractor (real zone aliases & lat/lon), demand estimator
 │   ├── strategy/
 │   │   ├── router.py           # Dijkstra shortest paths with blocked edges
 │   │   ├── ration.py           # OR-Tools / SciPy MILP / pure-Python fairness optimizer + diff
@@ -215,9 +221,9 @@ BrainWave/
 ├── sim/run.py                  # Seeded scenario runner & multi-seed benchmark CLI
 ├── tests/test_prahari.py       # Unit, property, adversarial, fleet & API tests
 ├── web/
-│   ├── index.html              # Control-room UI & logo preloader
-│   ├── style.css               # Dark/Light themes, button animations, preloader styles
-│   ├── app.js                  # Map, tabs, What-If, WS/polling sync, charts, toasts
+│   ├── index.html              # Control-room UI, Leaflet map bar & logo preloader
+│   ├── style.css               # Dark/Light themes, Leaflet map integration, button animations, preloader styles
+│   ├── app.js                  # Live Leaflet map (with SVG fallback), live weather HUD, tabs, What-If, WS/polling sync, toasts
 │   └── logo.jpg                # Official PRAHARI logo & favicon
 ├── run.py                      # One-command local launcher
 ├── requirements.txt            # Lean Vercel-safe dependencies
@@ -291,31 +297,32 @@ PORT=8000
 
 ## 11. Five-Minute Demo Flow
 
-1. Click **Load CAP Wave** to ingest the cached alert plus English, Hindi, Hinglish, and sensor reports (drops 1 duplicate, flags 1 prompt-injection rumor) and generate `PLN-001`.
-2. Inspect the **Incidents** tab — filter by `Unverified` / `Flagged`, then **Verify** or **Dismiss** reports.
-3. Click any road or bridge (e.g., `BR1 North Bridge`) to cut it live and inspect the **Plan Diff** — or toggle **What-If: ON** to preview cuts before applying.
-4. Click a zone on the map to open the inspector and click **Dispatch Rescue Boat** (human-commanded).
-5. Click **Approve Plan** to dispatch deliveries, then click **Kill** on a robot to watch its task re-auction automatically.
-6. Switch **Rules (Offline)** / **Link LOST**, test **E-STOP**, adjust **Policy** sliders (`λ`, weights, zone severities), and run **Bench** (`30` seeds).
+1. Explore the live map using **India / Mumbai / Chennai / Bay of Bengal**, toggle **Street / Sat** imagery, and click **Live Sync** to pull current Open-Meteo weather and sea-wave telemetry (`MUM`, `CHN`, `BoB`).
+2. Click **Load CAP Wave** to ingest the cached NDMA alert plus English, Hindi, Hinglish, and sensor reports (drops 1 duplicate, flags 1 prompt-injection rumor) and generate `PLN-001`.
+3. Inspect the **Incidents** tab — filter by `Unverified` / `Flagged`, then **Verify** or **Dismiss** reports.
+4. Click any corridor or bridge (e.g., `ATAL-BR`, `ADYR-BR`, or `NH48-M`) to cut/reopen it live and inspect the **Plan Diff** — or toggle **What-If: ON** to preview cuts before applying.
+5. Click a zone on the map (`MUM`, `CHN`, `BOB`, etc.) to open the inspector and click **Dispatch Rescue Boat** (`SAGAR-1`, human-commanded).
+6. Click **Approve Plan** to dispatch deliveries, then click **Kill** on a unit (`GARUDA-1`, `VAJRA-1`, etc.) to watch its task re-auction automatically.
+7. Switch **Rules (Offline)** / **Link LOST**, test **E-STOP**, adjust **Policy** sliders (`λ`, weights, zone severities), and run **Bench** (`30` seeds).
 
 ---
 
 ## 12. Verification & Benchmark Results
 
-All numbers below are from automated runs on the synthetic `flood_city` scenario in this repo:
+All numbers below are from automated runs on the `india_coastal_ops` scenario in this repo:
 
-- **Test suite:** `7/7` passing (`python -m unittest discover -s tests -v`), covering the README sample problem, stock/route/integer invariants, tampered-plan safety gate detection, Hindi/English extraction, dedup & prompt-injection defense, fleet kill/re-auction & E-STOP, RBAC approval, and live API endpoints including `/whatif`, `/verify`, `/dismiss`, `/fleet/rescue`, and `/export`.
-- **30-seed benchmark (`scipy.optimize.milp` HiGHS, `λ=50`, mean fill rate `50.8%`):**
+- **Test suite:** `7/7` passing (`python -m unittest discover -s tests -v`), covering the README sample problem, stock/route/integer invariants, tampered-plan safety gate detection, Hindi/English extraction, dedup & prompt-injection defense, fleet kill/re-auction & E-STOP with `lat`/`lon` telemetry, RBAC approval, `/live/intel`, and live API endpoints including `/whatif`, `/verify`, `/dismiss`, `/fleet/rescue`, and `/export`.
+- **30-seed benchmark (`scipy.optimize.milp` HiGHS, `λ=50`, mean fill rate `51.2%`):**
 
 | Method | Worst-Zone Shortfall % | Weighted Unmet Demand | Mean Solve Time |
 |---|---:|---:|---:|
-| **PRAHARI** | **62.4% (±7.0%)** | 23,520.6 (±3,134.5) | 209.45 ms |
-| Greedy | 100.0% (±0.0%) | 19,625.8 (±3,150.4) | 0.12 ms |
-| FCFS | 100.0% (±0.0%) | 23,936.9 (±4,371.0) | 0.09 ms |
+| **PRAHARI** | **62.1% (±7.8%)** | 25,162.0 (±3,409.7) | 153.31 ms |
+| Greedy | 100.0% (±0.0%) | 21,669.1 (±3,361.8) | 0.09 ms |
+| FCFS | 100.0% (±0.0%) | 26,735.1 (±4,473.0) | 0.07 ms |
 
-*Interpretation:* under severe scarcity (`~51%` supply coverage), Greedy minimizes pure weighted unmet demand by completely starving low-severity zones (`100%` shortfall). PRAHARI's fairness penalty (`λ=50`) reduces worst-zone shortfall by **37.6 percentage points** so no zone is left at zero. Adjusting `λ` toward `0` shifts plans back toward pure severity-first efficiency.
+*Interpretation:* under severe scarcity (`~51%` supply coverage), Greedy minimizes pure weighted unmet demand by completely starving low-severity zones (`100%` shortfall). PRAHARI's fairness penalty (`λ=50`) reduces worst-zone shortfall by **37.9 percentage points** so no zone is left at zero. Adjusting `λ` toward `0` shifts plans back toward pure severity-first efficiency.
 
-- **Vercel lean mode (`VERCEL=1`, pure-Python `fair_py_heuristic`, no SciPy/OR-Tools):** `53.1%` worst shortfall on seeded `flood_city`; `59.7%` vs `100.0%` Greedy across 10 random seeds.
+- **Vercel lean mode (`VERCEL=1`):** uses the pure-Python `fair_py_heuristic` fallback solver when SciPy/OR-Tools are not installed.
 
 ---
 
@@ -324,7 +331,7 @@ All numbers below are from automated runs on the synthetic `flood_city` scenario
 - **Human authority** over supply approvals and rescue dispatches, with every override recorded in the audit log.
 - **Untrusted input:** the extractor has no tool access and strips prompt-injection phrases before returning schema-checked data; flagged rumors do not inflate zone demand.
 - **Fairness transparency:** zone-level shortfalls and policy weights are always visible and editable.
-- **Privacy & synthetic data:** all sample scenarios, coordinates, and reports are synthetic and clearly labeled `SYNTHETIC` in the UI.
+- **Privacy & simulated/live data:** operational demand, stock, and scenario reports are simulated (clearly labeled `SYNTHETIC` in the UI), while weather and marine wave readings are fetched live from Open-Meteo with cached fallback.
 - **Prototype disclaimer:** this is a decision-support prototype validated in simulation only, not certified emergency-response software.
 
 ---

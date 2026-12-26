@@ -13,6 +13,7 @@ from services.api.db import Store
 from services.api.schema import ApproveIn, EstopIn, IncActIn, ModeIn, PolicyIn, RejectIn, ReportIn, RescueIn, WhatIfIn
 from services.fleet.orch import Fleet
 from services.ingest.intake import ingest, now_iso, parse_cap
+from services.ingest.live import fetch_cap_alerts, get_live_intel
 from services.intel.extract import estimate_demand, llm_extract
 from services.strategy.check import verify
 from services.strategy.ration import make_plan
@@ -31,7 +32,7 @@ class World:
         self.reset(load_seed=False)
 
     def reset(self, load_seed=True):
-        cfg = json.loads((DATA / "flood_city.json").read_text(encoding="utf-8"))
+        cfg = json.loads((DATA / "india_coastal.json").read_text(encoding="utf-8"))
         self.cfg = copy.deepcopy(cfg)
         self.depots = self.cfg["depots"]
         self.zones = self.cfg["zones"]
@@ -49,7 +50,7 @@ class World:
         self.pending_plan = None
         self.plan_seq = 1
         self.recon = []
-        self.fleet = Fleet(self.cfg["robots"], self.depots, self.zones, self.cfg["geofence"])
+        self.fleet = Fleet(self.cfg["robots"], self.depots, self.zones, self.cfg["geofence"], bbox=self.cfg.get("bbox"))
         self.bench_cache = None
         if self.db:
             self.db.clear()
@@ -164,6 +165,8 @@ class World:
             "scenario": self.cfg["name"],
             "offline": self.offline,
             "depots": self.depots,
+            "bbox": self.cfg.get("bbox"),
+            "regions": self.cfg.get("regions", {}),
             "zones": {
                 z: {**v, "est_demand": dem[z], "est_sev": sev[z]}
                 for z, v in self.zones.items()
@@ -349,6 +352,26 @@ async def sim_seed():
     p = W.gen_plan(trigger="cap_wave")
     await W.broadcast()
     return {"added": len(added), "dups": dups, "plan_id": p["id"]}
+
+
+@app.get("/live/intel")
+def get_live(refresh: int = 0):
+    return get_live_intel(force=bool(refresh))
+
+
+@app.post("/live/ingest")
+async def live_ingest():
+    cap_items, src, is_live = fetch_cap_alerts(allow_network=True)
+    added, dups = W.add_reports(cap_items, actor=src)
+    p = W.gen_plan(trigger="live_sachet" if is_live else "cached_sachet") if added else (W.pending_plan or W.active_plan)
+    await W.broadcast()
+    return {
+        "live": is_live,
+        "source": src,
+        "added": len(added),
+        "dups": dups,
+        "plan_id": p["id"] if p else None,
+    }
 
 
 @app.post("/sim/reset")

@@ -1,0 +1,150 @@
+{
+  "name": "india_coastal_ops",
+  "synthetic": true,
+  "bbox": {
+    "w": 1000,
+    "h": 620,
+    "lat0": 9.5,
+    "lon0": 71.0,
+    "dlat": 11.5,
+    "dlon": 16.5
+  },
+  "depots": {
+    "MUM-DEP": {
+      "name": "NDRF 5th Bn (Pune-Mumbai)",
+      "region": "Mumbai",
+      "lat": 18.7481,
+      "lon": 73.6880,
+      "x": 163,
+      "y": 121,
+      "stock": {"water": 700, "medkit": 45, "food": 320}
+    },
+    "CHN-DEP": {
+      "name": "NDRF 4th Bn (Arakkonam)",
+      "region": "Chennai",
+      "lat": 13.0850,
+      "lon": 79.6700,
+      "x": 525,
+      "y": 427,
+      "stock": {"water": 420, "medkit": 28, "food": 180}
+    },
+    "VSK-DEP": {
+      "name": "ICG Eastern HQ (Visakhapatnam)",
+      "region": "Bay of Bengal",
+      "lat": 17.6868,
+      "lon": 83.2185,
+      "x": 741,
+      "y": 179,
+      "stock": {"water": 280, "medkit": 18, "food": 140}
+    }
+  },
+  "zones": {
+    "MUM": {
+      "name": "Kurla East, Mumbai",
+      "region": "Mumbai",
+      "lat": 19.0728,
+      "lon": 72.8826,
+      "x": 114,
+      "y": 104,
+      "pop": 4200,
+      "vuln": 0.8,
+      "severity": 8,
+      "demand": {"water": 520, "medkit": 42, "food": 240}
+    },
+    "CHN": {
+      "name": "Velachery, Chennai",
+      "region": "Chennai",
+      "lat": 12.9815,
+      "lon": 80.2180,
+      "x": 559,
+      "y": 432,
+      "pop": 5600,
+      "vuln": 0.9,
+      "severity": 9,
+      "demand": {"water": 640, "medkit": 55, "food": 300}
+    },
+    "MCL": {
+      "name": "Machilipatnam, AP",
+      "region": "Bay of Bengal",
+      "lat": 16.1875,
+      "lon": 81.1389,
+      "x": 614,
+      "y": 259,
+      "pop": 3100,
+      "vuln": 0.6,
+      "severity": 6,
+      "demand": {"water": 300, "medkit": 20, "food": 160}
+    },
+    "CUD": {
+      "name": "Cuddalore Coast, TN",
+      "region": "Chennai",
+      "lat": 11.7480,
+      "lon": 79.7714,
+      "x": 532,
+      "y": 499,
+      "pop": 2600,
+      "vuln": 0.7,
+      "severity": 7,
+      "demand": {"water": 280, "medkit": 18, "food": 150}
+    },
+    "ALB": {
+      "name": "Alibaug Coast, MH",
+      "region": "Mumbai",
+      "lat": 18.6414,
+      "lon": 72.8722,
+      "x": 113,
+      "y": 127,
+      "pop": 2000,
+      "vuln": 0.5,
+      "severity": 5,
+      "demand": {"water": 200, "medkit": 12, "food": 100}
+    },
+    "BOB": {
+      "name": "Bay of Bengal Sector",
+      "region": "Bay of Bengal",
+      "lat": 13.9500,
+      "lon": 84.5000,
+      "x": 818,
+      "y": 380,
+      "pop": 1800,
+      "vuln": 0.8,
+      "severity": 8,
+      "demand": {"water": 260, "medkit": 24, "food": 140}
+    }
+  },
+  "roads": [
+    {"id": "NH48-M", "a": "MUM-DEP", "b": "MUM", "t": 6, "label": "Mumbai-Pune Expy"},
+    {"id": "ATAL-BR", "a": "MUM-DEP", "b": "ALB", "t": 8, "label": "Atal Setu (MTHL)", "bridge": true},
+    {"id": "NH48-C", "a": "MUM-DEP", "b": "CHN", "t": 12, "label": "NH48 Corridor"},
+    {"id": "NH4-CK", "a": "CHN-DEP", "b": "CHN", "t": 5, "label": "NH48 Sriperumbudur"},
+    {"id": "ECR-CD", "a": "CHN-DEP", "b": "CUD", "t": 7, "label": "NH32 Tindivanam"},
+    {"id": "NH66-A", "a": "ALB", "b": "MUM", "t": 5, "label": "Harbour Ferry Link"},
+    {"id": "ADYR-BR", "a": "CHN", "b": "CUD", "t": 6, "label": "Adyar-ECR Bridge", "bridge": true},
+    {"id": "NH16-CM", "a": "CHN", "b": "MCL", "t": 9, "label": "NH16 East Coast"},
+    {"id": "SEA-CB", "a": "CHN", "b": "BOB", "t": 11, "label": "Chennai-Bay Lane"},
+    {"id": "NH65-MM", "a": "MUM", "b": "MCL", "t": 13, "label": "NH65 Deccan Link"},
+    {"id": "SEA-CD", "a": "CUD", "b": "BOB", "t": 9, "label": "Coromandel Sea Lane"},
+    {"id": "GODA-BR", "a": "MCL", "b": "VSK-DEP", "t": 7, "label": "Godavari Bridge", "bridge": true},
+    {"id": "SEA-VB", "a": "VSK-DEP", "b": "BOB", "t": 6, "label": "Vizag-Bay Corridor"},
+    {"id": "SEA-MB", "a": "MCL", "b": "BOB", "t": 8, "label": "Krishna-Bay Channel"},
+    {"id": "NH48-AC", "a": "ALB", "b": "CUD", "t": 14, "label": "NH48-NH44 South"},
+    {"id": "NH16-MV", "a": "MUM-DEP", "b": "VSK-DEP", "t": 15, "label": "NH65-NH16 Cross"}
+  ],
+  "blocked": ["ADYR-BR"],
+  "value": {"water": 2, "medkit": 6, "food": 1},
+  "fairness": 50,
+  "robots": [
+    {"id": "GARUDA-1", "kind": "drone", "x": 163, "y": 121, "lat": 18.7481, "lon": 73.6880, "home": "MUM-DEP", "bat": 94, "speed": 58, "cap": ["survey"]},
+    {"id": "GARUDA-2", "kind": "drone", "x": 525, "y": 427, "lat": 13.0850, "lon": 79.6700, "home": "CHN-DEP", "bat": 88, "speed": 58, "cap": ["survey"]},
+    {"id": "VAJRA-1", "kind": "ground", "x": 163, "y": 121, "lat": 18.7481, "lon": 73.6880, "home": "MUM-DEP", "bat": 92, "speed": 30, "cap": ["deliver"]},
+    {"id": "VAJRA-2", "kind": "ground", "x": 741, "y": 179, "lat": 17.6868, "lon": 83.2185, "home": "VSK-DEP", "bat": 85, "speed": 30, "cap": ["deliver"]},
+    {"id": "SAGAR-1", "kind": "boat", "x": 559, "y": 432, "lat": 12.9815, "lon": 80.2180, "home": "CHN-DEP", "bat": 96, "speed": 26, "cap": ["deliver", "rescue"]}
+  ],
+  "geofence": {"x": 50, "y": 30, "w": 900, "h": 560},
+  "regions": {
+    "india": {"label": "India", "lat": 15.8, "lon": 79.0, "zoom": 5},
+    "mumbai": {"label": "Mumbai", "lat": 18.92, "lon": 73.12, "zoom": 9},
+    "chennai": {"label": "Chennai", "lat": 12.60, "lon": 79.95, "zoom": 8},
+    "bay_of_bengal": {"label": "Bay of Bengal", "lat": 15.20, "lon": 83.80, "zoom": 6}
+  }
+}

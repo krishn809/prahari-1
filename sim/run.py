@@ -8,7 +8,7 @@ from services.strategy.baselines import fcfs_alloc, greedy_alloc
 from services.strategy.ration import make_plan, summarize
 from services.strategy.router import route_matrix
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "flood_city.json"
+DATA = Path(__file__).resolve().parent.parent / "data" / "india_coastal.json"
 
 
 def load_city():
@@ -83,7 +83,7 @@ def run_bench(seeds=30, base=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scenario", default="flood_city")
+    ap.add_argument("--scenario", default="india_coastal_ops")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--bench", type=int, default=30)
     args = ap.parse_args()

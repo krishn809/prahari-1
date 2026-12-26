@@ -10,31 +10,31 @@ class ReportIn(BaseModel):
 
 class ApproveIn(BaseModel):
     role: str = "commander"
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class RejectIn(BaseModel):
     reason: str = Field(..., min_length=2, max_length=500)
     role: str = "commander"
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class EstopIn(BaseModel):
     on: bool = True
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class PolicyIn(BaseModel):
     fairness: Optional[int] = Field(None, ge=0, le=500)
     value: Optional[Dict[str, int]] = None
     severity: Optional[Dict[str, int]] = None
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class ModeIn(BaseModel):
     offline: bool
     link_ok: Optional[bool] = None
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class WhatIfIn(BaseModel):
@@ -45,11 +45,11 @@ class WhatIfIn(BaseModel):
 
 
 class IncActIn(BaseModel):
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 
 
 class RescueIn(BaseModel):
     zone: str
     note: str = "human-approved rescue"
-    actor: str = "IC-01"
+    actor: str = "NDMA-IC-01"
 

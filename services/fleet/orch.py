@@ -22,10 +22,11 @@ def bid(bot, task):
 
 
 class Fleet:
-    def __init__(self, robots, depots, zones, geofence):
+    def __init__(self, robots, depots, zones, geofence, bbox=None):
         self.depots = depots
         self.zones = zones
         self.geo = geofence
+        self.bbox = bbox
         self.estop = False
         self.link_ok = True
         self.bots = {}
@@ -208,24 +209,43 @@ class Fleet:
                 b["bat"] = max(0.0, b["bat"] - (0.35 if b["kind"] == "drone" else 0.18) * dt)
         self.auction()
 
+    def _xy_to_latlon(self, x, y):
+        if not self.bbox:
+            return None, None
+        w = float(self.bbox.get("w", 1000))
+        h = float(self.bbox.get("h", 620))
+        lat0 = float(self.bbox.get("lat0", 9.5))
+        lon0 = float(self.bbox.get("lon0", 71.0))
+        dlat = float(self.bbox.get("dlat", 11.5))
+        dlon = float(self.bbox.get("dlon", 16.5))
+        lat = round((lat0 + dlat) - (float(y) / h) * dlat, 5)
+        lon = round(lon0 + (float(x) / w) * dlon, 5)
+        return lat, lon
+
     def snap(self):
+        out_bots = []
+        for b in self.bots.values():
+            lat, lon = self._xy_to_latlon(b["x"], b["y"])
+            row = {
+                "id": b["id"],
+                "kind": b["kind"],
+                "home": b["home"],
+                "x": round(b["x"], 1),
+                "y": round(b["y"], 1),
+                "bat": round(b["bat"], 1),
+                "status": b["status"],
+                "alive": b["alive"],
+                "task_id": b["task_id"],
+                "cap": b["cap"],
+            }
+            if lat is not None and lon is not None:
+                row["lat"] = lat
+                row["lon"] = lon
+            out_bots.append(row)
         return {
             "estop": self.estop,
             "link_ok": self.link_ok,
-            "robots": [
-                {
-                    "id": b["id"],
-                    "kind": b["kind"],
-                    "x": round(b["x"], 1),
-                    "y": round(b["y"], 1),
-                    "bat": round(b["bat"], 1),
-                    "status": b["status"],
-                    "alive": b["alive"],
-                    "task_id": b["task_id"],
-                    "cap": b["cap"],
-                }
-                for b in self.bots.values()
-            ],
+            "robots": out_bots,
             "tasks": self.tasks[-30:],
             "events": self.events[-15:],
         }

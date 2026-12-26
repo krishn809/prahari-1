@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>NDMA SACHET CAP Feed (Cached Sample)</title>
+    <title>NDMA SACHET CAP Feed (Cached India Sample)</title>
     <item>
-      <title>Severe Waterlogging &amp; Flash Flood Warning - Riverbend / Old Ghat</title>
-      <description>River level crossed danger mark (+1.4m). Urgent flooding in Riverbend (Z2) and Old Ghat (Z1). Around 120 people potentially marooned. Old Bridge closed.</description>
+      <title>Severe Flash Flood Warning - Velachery Chennai / Kurla Mumbai</title>
+      <description>Mithi River and Adyar Basin crossed danger mark (+1.4m). Urgent flooding in Velachery, Chennai (CHN) and Kurla East, Mumbai (MUM). Around 120 people potentially marooned. Adyar-ECR Bridge closed.</description>
       <pubDate>2026-12-26T04:10:00Z</pubDate>
-      <guid>CAP-IN-2026-0091</guid>
+      <guid>NDMA-SACHET-2026-MUM01</guid>
       <category>Met</category>
       <severity>Extreme</severity>
     </item>
     <item>
-      <title>Flood Advisory - South Fields</title>
-      <description>Embankment seepage reported near South Fields (Z6). Approximately 50 residents need clean water and medical kits.</description>
+      <title>Cyclonic Depression Advisory - Bay of Bengal Sector</title>
+      <description>High swell and squally winds reported across Bay of Bengal Sector (BOB). Approximately 50 offshore fishermen and vessel crews need clean water and medical kits.</description>
       <pubDate>2026-12-26T04:22:00Z</pubDate>
-      <guid>CAP-IN-2026-0092</guid>
+      <guid>IMD-CYC-2026-BOB02</guid>
       <category>Geo</category>
       <severity>Severe</severity>
     </item>

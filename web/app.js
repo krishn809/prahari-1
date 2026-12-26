@@ -5,6 +5,364 @@ const RC = {water: "#38bdf8", medkit: "#fb7185", food: "#f59e0b"};
 let cur = null, ws = null, pollT = null, wsFails = 0;
 let incF = "all", selZ = null, wiOn = false, wiBlk = new Set(), wiRes = null;
 let sevDirty = false;
+let lmap = null, lLayers = {}, lBase = "street", lStreet = null, lSat = null, lSatLbl = null;
+let lBotMarkers = {}, lHasFit = false, liveIntel = null, curRegion = "india";
+
+const DEFAULT_REGIONS = {
+  india: {label: "India", lat: 15.8, lon: 79.0, zoom: 5},
+  mumbai: {label: "Mumbai", lat: 18.92, lon: 73.12, zoom: 9},
+  chennai: {label: "Chennai", lat: 12.60, lon: 79.95, zoom: 8},
+  bay_of_bengal: {label: "Bay of Bengal", lat: 15.20, lon: 83.80, zoom: 6}
+};
+
+function esc(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function xyToLatLon(x, y, bbox) {
+  const b = bbox || {w: 1000, h: 620, lat0: 9.5, lon0: 71.0, dlat: 11.5, dlon: 16.5};
+  return [
+    (b.lat0 + b.dlat) - (Number(y) / b.h) * b.dlat,
+    b.lon0 + (Number(x) / b.w) * b.dlon
+  ];
+}
+
+function nodeLatLon(node, bbox) {
+  if (node && node.lat != null && node.lon != null) return [Number(node.lat), Number(node.lon)];
+  return xyToLatLon(node.x, node.y, bbox);
+}
+
+function renderLiveHud() {
+  const hud = $("mapHud");
+  if (!hud) return;
+  if (!liveIntel || !liveIntel.sites) { hud.classList.add("hidden"); return; }
+  hud.classList.remove("hidden");
+  const keys = ["mumbai", "chennai", "bay_of_bengal"];
+  hud.innerHTML = keys.map(k => {
+    const s = liveIntel.sites[k];
+    if (!s) return "";
+    const rCls = s.risk === "HIGH" ? "risk-high" : (s.risk === "ELEVATED" ? "risk-elevated" : "risk-normal");
+    const short = k === "bay_of_bengal" ? "BoB" : (k === "mumbai" ? "MUM" : "CHN");
+    return `<span class="hud-pill" title="${esc(s.label)}: ${esc(s.condition)} · Rain ${s.rain_mm}mm · Wind ${s.wind_kmh}km/h · Wave ${s.wave_m}m"><b>${short}</b> ${s.temp_c}°C · ${s.wind_kmh}km/h · ${s.wave_m}m <span class="${rCls}">${esc(s.risk)}</span></span>`;
+  }).join("");
+  const btn = $("btnLiveSync");
+  const txt = $("liveBadgeTxt");
+  if (btn && txt) {
+    btn.classList.toggle("is-live", !!liveIntel.live);
+    txt.textContent = liveIntel.live ? "Live" : "Cached";
+  }
+}
+
+async function fetchLiveIntel(force = false) {
+  try {
+    const data = await fetch(`/live/intel${force ? "?refresh=1" : ""}`).then(r => r.ok ? r.json() : null);
+    if (!data) return;
+    liveIntel = data;
+    renderLiveHud();
+    if (cur && lmap) drawLiveMap(cur);
+    if (force) {
+      toast(
+        data.live
+          ? "Live weather, marine waves & NDMA alerts synced"
+          : "Offline — showing cached India coastal telemetry",
+        data.live ? "ok" : "warn"
+      );
+    }
+  } catch {
+    if (force) toast("Live feed unreachable — using cached data", "warn");
+  }
+}
+
+function initLiveMap() {
+  const elMap = $("liveMap");
+  const svgMap = $("map");
+  if (!elMap || typeof window.L === "undefined") {
+    if (elMap) elMap.classList.add("hidden");
+    if (svgMap) svgMap.classList.remove("hidden");
+    return false;
+  }
+  elMap.classList.remove("hidden");
+  elMap.classList.add("bm-street");
+  if (svgMap) svgMap.classList.add("hidden");
+  const coordsEl = $("mapCoords");
+  if (coordsEl) coordsEl.classList.remove("hidden");
+
+  lmap = L.map("liveMap", {
+    center: [15.8, 79.0],
+    zoom: 5,
+    minZoom: 4,
+    maxZoom: 18,
+    zoomControl: true
+  });
+
+  lStreet = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(lmap);
+
+  lSat = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {maxZoom: 18, attribution: "Tiles &copy; Esri"}
+  );
+  lSatLbl = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    {maxZoom: 18}
+  );
+
+  lLayers.geo = L.layerGroup().addTo(lmap);
+  lLayers.wx = L.layerGroup().addTo(lmap);
+  lLayers.roads = L.layerGroup().addTo(lmap);
+  lLayers.flows = L.layerGroup().addTo(lmap);
+  lLayers.depots = L.layerGroup().addTo(lmap);
+  lLayers.zones = L.layerGroup().addTo(lmap);
+  lLayers.bots = L.layerGroup().addTo(lmap);
+
+  lmap.on("mousemove", e => {
+    if (!coordsEl) return;
+    const ns = e.latlng.lat >= 0 ? "N" : "S";
+    const ew = e.latlng.lng >= 0 ? "E" : "W";
+    coordsEl.textContent = `${Math.abs(e.latlng.lat).toFixed(4)}° ${ns}, ${Math.abs(e.latlng.lng).toFixed(4)}° ${ew}`;
+  });
+  return true;
+}
+
+function setBasemap(mode) {
+  if (!lmap || lBase === mode) return;
+  lBase = mode;
+  const box = $("liveMap");
+  if (mode === "sat") {
+    if (lmap.hasLayer(lStreet)) lmap.removeLayer(lStreet);
+    lSat.addTo(lmap);
+    lSatLbl.addTo(lmap);
+    box.classList.remove("bm-street");
+  } else {
+    if (lmap.hasLayer(lSat)) lmap.removeLayer(lSat);
+    if (lmap.hasLayer(lSatLbl)) lmap.removeLayer(lSatLbl);
+    lStreet.addTo(lmap);
+    box.classList.add("bm-street");
+  }
+  $("btnBmStreet")?.classList.toggle("active", mode === "street");
+  $("btnBmSat")?.classList.toggle("active", mode === "sat");
+}
+
+function setRegionView(regKey) {
+  curRegion = regKey;
+  document.querySelectorAll(".mreg").forEach(b => b.classList.toggle("active", b.dataset.reg === regKey));
+  if (!lmap) return;
+  const regs = (cur && cur.regions && Object.keys(cur.regions).length) ? cur.regions : DEFAULT_REGIONS;
+  const r = regs[regKey] || DEFAULT_REGIONS.india;
+  lmap.flyTo([r.lat, r.lon], r.zoom, {duration: 0.7});
+}
+
+function botSvgHtml(kind, color, borderCol) {
+  if (kind === "drone") {
+    return `<svg class="prahari-bot-shape" viewBox="0 0 20 20"><polygon points="10,2 2,17 18,17" fill="${color}" stroke="${borderCol}" stroke-width="1.8"/></svg>`;
+  }
+  if (kind === "boat") {
+    return `<svg class="prahari-bot-shape" viewBox="0 0 20 20"><polygon points="10,2 18,10 10,18 2,10" fill="${color}" stroke="${borderCol}" stroke-width="1.8"/></svg>`;
+  }
+  return `<svg class="prahari-bot-shape" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="${color}" stroke="${borderCol}" stroke-width="1.8"/></svg>`;
+}
+
+function drawRoadBar(st) {
+  const blk = new Set(st.blocked);
+  for (const e of st.roads) {
+    const isB = blk.has(e.id);
+    const isW = wiBlk.has(e.id);
+    const ch = el("button", {class: "chip" + (isB ? " blk" : (isW ? " wi" : ""))}, `${isB ? "Open" : "Cut"} ${e.id} · ${e.label}`);
+    ch.onclick = () => onRoadClick(e.id, isB);
+    rbar.appendChild(ch);
+  }
+}
+
+function drawLiveMap(st) {
+  if (!lmap) return;
+  const bbox = st.bbox;
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const surCol = themeVar("--sur") || "#141a27";
+  const nodes = {};
+  for (const [k, v] of Object.entries(st.depots)) nodes[k] = v;
+  for (const [k, v] of Object.entries(st.zones)) nodes[k] = v;
+
+  lLayers.geo.clearLayers();
+  lLayers.wx.clearLayers();
+  lLayers.roads.clearLayers();
+  lLayers.flows.clearLayers();
+  lLayers.depots.clearLayers();
+  lLayers.zones.clearLayers();
+
+  // Geofence rectangle
+  if (st.geofence) {
+    const g = st.geofence;
+    const nw = xyToLatLon(g.x, g.y, bbox);
+    const se = xyToLatLon(g.x + g.w, g.y + g.h, bbox);
+    L.rectangle([nw, se], {
+      color: isLight ? "#94a3b8" : "#334155",
+      weight: 1.3,
+      dashArray: "6 6",
+      fill: false,
+      interactive: false
+    }).addTo(lLayers.geo);
+  }
+
+  // Live Weather / Sea risk rings for Mumbai, Chennai, Bay of Bengal
+  if (liveIntel && liveIntel.sites) {
+    for (const s of Object.values(liveIntel.sites)) {
+      const col = s.risk === "HIGH" ? "#f43f5e" : (s.risk === "ELEVATED" ? "#f59e0b" : "#14b8a6");
+      const rad = s.key === "bay_of_bengal" ? 180000 : 70000;
+      L.circle([s.lat, s.lon], {
+        radius: rad,
+        color: col,
+        weight: 1.2,
+        dashArray: "4 6",
+        opacity: 0.55,
+        fillColor: col,
+        fillOpacity: s.risk === "HIGH" ? 0.14 : 0.08
+      }).bindTooltip(
+        `<b>${esc(s.label)} · ${esc(s.risk)}</b><br>${esc(s.condition)} · ${s.temp_c}°C<br>Rain: ${s.rain_mm} mm · Wind: ${s.wind_kmh} km/h<br>Wave: ${s.wave_m} m (${s.wave_period_s}s)`,
+        {className: "prahari-tip", sticky: true}
+      ).addTo(lLayers.wx);
+    }
+  }
+
+  // Corridors / Bridges / Sea Lanes
+  const blk = new Set(st.blocked);
+  const allPts = [];
+  for (const e of st.roads) {
+    const a = nodes[e.a], b = nodes[e.b];
+    if (!a || !b) continue;
+    const pa = nodeLatLon(a, bbox), pb = nodeLatLon(b, bbox);
+    const isB = blk.has(e.id);
+    const isW = wiBlk.has(e.id);
+    const isSea = e.id.startsWith("SEA-");
+    const col = isB ? "#f43f5e" : (isW ? "#f59e0b" : (isSea ? "#38bdf8" : (e.bridge ? "#94a3b8" : (isLight ? "#64748b" : "#475569"))));
+    const line = L.polyline([pa, pb], {
+      color: col,
+      weight: (isB || isW) ? 4 : (e.bridge ? 3.5 : 2.3),
+      opacity: (isB || isW) ? 0.95 : (isSea ? 0.72 : 0.8),
+      dashArray: (isB || isW) ? "7 5" : (isSea ? "4 6" : null)
+    }).addTo(lLayers.roads);
+
+    line.on("click", () => onRoadClick(e.id, isB));
+    line.bindTooltip(
+      `<b>${esc(e.id)} · ${esc(e.label)}</b><br>${esc(e.a)} ↔ ${esc(e.b)} · ${e.t} min<br>${isB ? "BLOCKED (click to open)" : (isW ? "WHAT-IF CUT" : "Open (click to cut)")}`,
+      {className: "prahari-tip", sticky: true}
+    );
+
+    if (e.bridge || isB || isW) {
+      const mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
+      L.tooltip({permanent: true, direction: "center", className: "prahari-road-lbl", interactive: false})
+        .setLatLng(mid)
+        .setContent(`${isB ? "✕ " : (isW ? "? " : "")}${esc(e.label)}`)
+        .addTo(lLayers.roads);
+    }
+  }
+
+  // Animated Shipment Flows
+  const p = (wiOn && wiRes) ? wiRes : (st.pending_plan || st.active_plan);
+  if (p && p.shipments) {
+    const seen = {};
+    for (const s of p.shipments) {
+      const a = nodes[s.depot], b = nodes[s.zone];
+      if (!a || !b) continue;
+      const pa = nodeLatLon(a, bbox), pb = nodeLatLon(b, bbox);
+      const k = s.depot + ">" + s.zone;
+      const off = ((seen[k] || 0) - 1) * 0.14;
+      seen[k] = (seen[k] || 0) + 1;
+      L.polyline([[pa[0] + off, pa[1]], [pb[0] + off, pb[1]]], {
+        color: RC[s.resource] || "#38bdf8",
+        weight: Math.max(2, Math.min(4.5, s.qty / 140)),
+        opacity: st.pending_plan || wiRes ? 0.78 : 0.92,
+        className: "flow",
+        interactive: false
+      }).addTo(lLayers.flows);
+    }
+  }
+
+  // Depots
+  for (const [k, d] of Object.entries(st.depots)) {
+    const ll = nodeLatLon(d, bbox);
+    allPts.push(ll);
+    const shortTag = k.replace("-DEP", "");
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="prahari-depot-pin">${esc(shortTag)}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    L.marker(ll, {icon, zIndexOffset: 300})
+      .bindTooltip(
+        `<b>${esc(k)} · ${esc(d.name)}</b><br>Water: ${d.stock.water}<br>Medkit: ${d.stock.medkit}<br>Food: ${d.stock.food}`,
+        {className: "prahari-tip"}
+      )
+      .addTo(lLayers.depots);
+  }
+
+  // Zones
+  const bz = p ? p.stats.by_zone : {};
+  for (const [k, z] of Object.entries(st.zones)) {
+    const ll = nodeLatLon(z, bbox);
+    allPts.push(ll);
+    const col = sevCol(z.est_sev);
+    const sh = bz[k] ? bz[k].pct_short : 0;
+    const isSel = selZ === k;
+    const shCol = sh > 45 ? "#f43f5e" : (sh > 25 ? "#d97706" : "#10b981");
+    const shortHtml = p ? `<div class="prahari-pin-short" style="color:${shCol}">${sh}% short</div>` : "";
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="prahari-zone-wrap">
+        <div class="prahari-pin-lbl">${esc(z.name)}</div>
+        <div class="prahari-zone-pin ${isSel ? "sel" : ""}" style="border-color:${col}">${esc(k)}</div>
+        ${shortHtml}
+      </div>`,
+      iconSize: [120, 56],
+      iconAnchor: [60, 28]
+    });
+    const mk = L.marker(ll, {icon, zIndexOffset: isSel ? 900 : 500}).addTo(lLayers.zones);
+    mk.on("click", () => { selZ = (selZ === k ? null : k); drawZoneBar(cur); drawMap(cur); });
+    mk.bindTooltip(
+      `<b>${esc(k)} · ${esc(z.name)}</b><br>Severity: ${z.est_sev}/10 · Pop: ${z.pop}<br>Demand: ${z.est_demand.water}w / ${z.est_demand.medkit}m / ${z.est_demand.food}f` + (p ? `<br>Shortfall: ${sh}%` : ""),
+      {className: "prahari-tip"}
+    );
+  }
+
+  // Persistent smooth-moving Fleet markers
+  const liveIds = new Set();
+  for (const r of st.fleet.robots) {
+    liveIds.add(r.id);
+    const ll = (r.lat != null && r.lon != null) ? [Number(r.lat), Number(r.lon)] : xyToLatLon(r.x, r.y, bbox);
+    const c = !r.alive ? "#f43f5e" : (r.status === "ESTOP" ? "#f59e0b" : (r.kind === "drone" ? "#38bdf8" : (r.kind === "boat" ? "#14b8a6" : "#84cc16")));
+    const html = `<div class="prahari-bot-wrap">
+      <div class="prahari-bot-lbl">${esc(r.id)}</div>
+      ${botSvgHtml(r.kind, c, surCol)}
+    </div>`;
+    const tipHtml = `<b>${esc(r.id)}</b> (${esc(r.kind)})<br>Status: ${esc(r.status)}<br>Battery: ${r.bat}%<br>Task: ${esc(r.task_id || "idle")}`;
+    const icon = L.divIcon({className: "", html, iconSize: [64, 34], iconAnchor: [32, 22]});
+    if (lBotMarkers[r.id]) {
+      lBotMarkers[r.id].setLatLng(ll).setIcon(icon).setTooltipContent(tipHtml);
+    } else {
+      lBotMarkers[r.id] = L.marker(ll, {icon, zIndexOffset: 750})
+        .bindTooltip(tipHtml, {className: "prahari-tip"})
+        .addTo(lLayers.bots);
+    }
+  }
+  for (const id of Object.keys(lBotMarkers)) {
+    if (!liveIds.has(id)) {
+      lLayers.bots.removeLayer(lBotMarkers[id]);
+      delete lBotMarkers[id];
+    }
+  }
+
+  if (!lHasFit && allPts.length) {
+    lmap.fitBounds(L.latLngBounds(allPts), {padding: [42, 42], maxZoom: 6});
+    lHasFit = true;
+  }
+}
 
 function el(tag, attrs, txt) {
   const n = document.createElement(tag);
@@ -176,6 +534,15 @@ function drawZoneBar(st) {
 }
 
 function drawMap(st) {
+  drawRoadBar(st);
+  if (lmap) {
+    drawLiveMap(st);
+    return;
+  }
+  drawMapSvg(st);
+}
+
+function drawMapSvg(st) {
   const svg = $("map");
   svg.innerHTML = "";
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
@@ -211,8 +578,6 @@ function drawMap(st) {
   }));
 
   const blk = new Set(st.blocked);
-  const rbar = $("roadBar");
-  rbar.innerHTML = "";
   for (const e of st.roads) {
     const a = nodes[e.a], b = nodes[e.b];
     if (!a || !b) continue;
@@ -238,10 +603,6 @@ function drawMap(st) {
         "font-size": 10, "font-family": "ui-monospace,monospace", "text-anchor": "middle", "pointer-events": "none"
       }, (isB ? "✕ " : (isW ? "? " : "")) + e.label));
     }
-
-    const ch = el("button", {class: "chip" + (isB ? " blk" : (isW ? " wi" : ""))}, `${isB ? "Open" : "Cut"} ${e.id} · ${e.label}`);
-    ch.onclick = () => onRoadClick(e.id, isB);
-    rbar.appendChild(ch);
   }
 
   const p = (wiOn && wiRes) ? wiRes : (st.pending_plan || st.active_plan);
@@ -627,14 +988,14 @@ $("btnExport").onclick = async () => {
 };
 $("btnApprove").onclick = async () => {
   if (!cur || !cur.pending_plan) return;
-  const p = await api(`/plans/${cur.pending_plan.id}/approve`, "POST", {role: "commander", actor: "IC-01"});
+  const p = await api(`/plans/${cur.pending_plan.id}/approve`, "POST", {role: "commander", actor: "NDMA-IC-01"});
   toast(`Approved ${p.id} — dispatched to fleet`, "ok");
   refreshState();
 };
 $("btnReject").onclick = async () => {
   if (!cur || !cur.pending_plan) return;
   const s = $("rejReason").value.trim() || "operator override";
-  const p = await api(`/plans/${cur.pending_plan.id}/reject`, "POST", {reason: s, role: "commander", actor: "IC-01"});
+  const p = await api(`/plans/${cur.pending_plan.id}/reject`, "POST", {reason: s, role: "commander", actor: "NDMA-IC-01"});
   $("rejReason").value = "";
   toast(`Rejected ${p.id}: ${s}`, "warn");
   refreshState();
@@ -722,13 +1083,13 @@ const TOUR_STEPS = [
   {
     sel: ".map-card",
     title: "Live Map & What-If Preview",
-    body: "Click any road or bridge directly on the map to cut or reopen it and watch the plan adapt. Click a zone to inspect demand and dispatch a rescue boat, or toggle What-If to preview cuts safely first.",
-    tags: [["Click roads", "t-ora"], ["Rescue boat", "t-spr"], ["What-If mode", "t-lav"]]
+    body: "Explore real geography across India, Mumbai, Chennai, and the Bay of Bengal with live weather & sea-wave feeds. Click any corridor or bridge to cut/reopen it, or toggle What-If to preview cuts safely first.",
+    tags: [["Live Map", "t-ora"], ["Rescue boat", "t-spr"], ["What-If mode", "t-lav"]]
   },
   {
     sel: ".fleet-card",
     title: "Robot Fleet & Task Auction",
-    body: "Five autonomous units (drones, ground robots, boat) bid on tasks by travel time, battery, and capability. Try killing a robot to watch its task re-auction immediately.",
+    body: "Five Indian agency units (GARUDA UAVs, VAJRA ground units, SAGAR rescue boat) bid on tasks by travel time, battery, and capability. Kill a unit to watch its task re-auction immediately.",
     tags: [["5 units", "t-lav"], ["Auto re-auction", "t-ora"], ["Battery handoff", "t-spr"]]
   },
   {
@@ -850,9 +1211,24 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowLeft" && tourIdx > 0) showTourStep(tourIdx - 1);
 });
 
+document.querySelectorAll(".mreg").forEach(b => {
+  b.onclick = () => setRegionView(b.dataset.reg);
+});
+$("btnBmStreet")?.addEventListener("click", () => setBasemap("street"));
+$("btnBmSat")?.addEventListener("click", () => setBasemap("sat"));
+$("btnLiveSync")?.addEventListener("click", () => fetchLiveIntel(true));
+
+window.addEventListener("resize", () => {
+  if (lmap) lmap.invalidateSize();
+});
+
+initLiveMap();
 runPreloader();
 refreshState();
+fetchLiveIntel(false);
+setInterval(() => fetchLiveIntel(false), 180000);
 connect();
+setTimeout(() => { if (lmap) lmap.invalidateSize(); }, 2400);
 if (!localStorage.getItem(TOUR_KEY)) {
   const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 1950;
   setTimeout(() => openTour(0), delay);

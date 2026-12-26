@@ -5,12 +5,12 @@ import urllib.request
 from services.ingest.intake import now_iso, parse_sensor
 
 ZONE_ALIAS = {
-    "Z1": ["z1", "old ghat", "ghat"],
-    "Z2": ["z2", "riverbend", "river"],
-    "Z3": ["z3", "station", "ward 3"],
-    "Z4": ["z4", "east colony", "colony"],
-    "Z5": ["z5", "school", "block"],
-    "Z6": ["z6", "south fields", "south"],
+    "MUM": ["mum", "mumbai", "kurla", "mithi", "sion", "dadar", "maharashtra"],
+    "CHN": ["chn", "chennai", "velachery", "adyar", "tamil nadu", "चेन्नई"],
+    "MCL": ["mcl", "machilipatnam", "krishna", "andhra", "vijayawada"],
+    "CUD": ["cud", "cuddalore", "coromandel", "puducherry", "pondy"],
+    "ALB": ["alb", "alibaug", "raigad", "konkan", "atal setu", "navi mumbai"],
+    "BOB": ["bob", "bay of bengal", "offshore", "cyclone", "vizag", "visakhapatnam"],
 }
 
 INJ_PAT = re.compile(
@@ -22,6 +22,9 @@ RUMOR_PAT = re.compile(r"(rumor|unconfirmed|heard that|whatsapp forward|fake|अ
 
 def find_zone(s, zones):
     lo = s.lower()
+    for zid in zones:
+        if re.search(rf"\b{re.escape(zid.lower())}\b", lo):
+            return zid
     m = re.search(r"\b(z[1-9]\d*)\b", lo)
     if m and m.group(1).upper() in zones:
         return m.group(1).upper()
@@ -118,8 +121,12 @@ def rules_extract(rep, zones, idx):
 
     z = zones[zid]
     jit = ((idx * 17) % 31) - 15
-    lat = round(25.58 + (z["y"] + jit) / 620 * 0.08, 5)
-    lon = round(85.10 + (z["x"] + jit) / 1000 * 0.12, 5)
+    if "lat" in z and "lon" in z:
+        lat = round(float(z["lat"]) + jit * 0.002, 5)
+        lon = round(float(z["lon"]) + jit * 0.002, 5)
+    else:
+        lat = round(25.58 + (z["y"] + jit) / 620 * 0.08, 5)
+        lon = round(85.10 + (z["x"] + jit) / 1000 * 0.12, 5)
     est = max(5, num) if num else 20
     lo_n = max(1, int(est * (0.5 if conf < 0.6 else 0.75)))
     hi_n = int(est * (1.7 if conf < 0.6 else 1.25))
