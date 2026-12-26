@@ -1,0 +1,10 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.env
+data/*.db
+tests
+ros2_ws
+.vscode
+node_modules

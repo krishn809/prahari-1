@@ -1,0 +1,47 @@
+{
+  "name": "flood_city",
+  "synthetic": true,
+  "bbox": {"w": 1000, "h": 620, "lat0": 25.58, "lon0": 85.10, "dlat": 0.08, "dlon": 0.12},
+  "depots": {
+    "D1": {"name": "Central Depot", "x": 160, "y": 310, "stock": {"water": 700, "medkit": 45, "food": 320}},
+    "D2": {"name": "North Yard", "x": 420, "y": 120, "stock": {"water": 420, "medkit": 28, "food": 180}},
+    "D3": {"name": "East Staging", "x": 830, "y": 470, "stock": {"water": 280, "medkit": 18, "food": 140}}
+  },
+  "zones": {
+    "Z1": {"name": "Old Ghat", "x": 620, "y": 150, "pop": 4200, "vuln": 0.8, "severity": 8, "demand": {"water": 520, "medkit": 42, "food": 240}},
+    "Z2": {"name": "Riverbend", "x": 520, "y": 320, "pop": 5600, "vuln": 0.9, "severity": 9, "demand": {"water": 640, "medkit": 55, "food": 300}},
+    "Z3": {"name": "Station Ward", "x": 340, "y": 450, "pop": 3100, "vuln": 0.5, "severity": 5, "demand": {"water": 300, "medkit": 20, "food": 160}},
+    "Z4": {"name": "East Colony", "x": 790, "y": 250, "pop": 2600, "vuln": 0.6, "severity": 6, "demand": {"water": 280, "medkit": 18, "food": 150}},
+    "Z5": {"name": "School Block", "x": 270, "y": 210, "pop": 2000, "vuln": 0.4, "severity": 4, "demand": {"water": 200, "medkit": 12, "food": 100}},
+    "Z6": {"name": "South Fields", "x": 640, "y": 500, "pop": 1800, "vuln": 0.7, "severity": 7, "demand": {"water": 260, "medkit": 24, "food": 140}}
+  },
+  "roads": [
+    {"id": "R1", "a": "D1", "b": "Z5", "t": 6, "label": "West Ave"},
+    {"id": "R2", "a": "D1", "b": "Z3", "t": 8, "label": "Market Rd"},
+    {"id": "R3", "a": "D1", "b": "Z2", "t": 12, "label": "Ring Rd"},
+    {"id": "R4", "a": "D2", "b": "Z5", "t": 5, "label": "Canal Rd"},
+    {"id": "BR1", "a": "D2", "b": "Z1", "t": 7, "label": "North Bridge", "bridge": true},
+    {"id": "R5", "a": "Z5", "b": "Z2", "t": 8, "label": "Mill Ln"},
+    {"id": "BR2", "a": "Z1", "b": "Z2", "t": 6, "label": "Old Bridge", "bridge": true},
+    {"id": "R6", "a": "Z1", "b": "Z4", "t": 9, "label": "Bund Rd"},
+    {"id": "R7", "a": "Z2", "b": "Z3", "t": 7, "label": "Depot St"},
+    {"id": "R8", "a": "Z2", "b": "Z4", "t": 11, "label": "High Rd"},
+    {"id": "R9", "a": "Z2", "b": "Z6", "t": 8, "label": "South Causeway"},
+    {"id": "R10", "a": "Z3", "b": "Z6", "t": 9, "label": "Bypass"},
+    {"id": "R11", "a": "Z4", "b": "D3", "t": 7, "label": "East Hwy"},
+    {"id": "R12", "a": "Z6", "b": "D3", "t": 6, "label": "Farm Rd"},
+    {"id": "R13", "a": "D2", "b": "Z2", "t": 13, "label": "Outer N"},
+    {"id": "R14", "a": "Z5", "b": "Z3", "t": 10, "label": "Cross Rd"}
+  ],
+  "blocked": ["BR2"],
+  "value": {"water": 2, "medkit": 6, "food": 1},
+  "fairness": 50,
+  "robots": [
+    {"id": "DR-1", "kind": "drone", "x": 160, "y": 310, "home": "D1", "bat": 94, "speed": 58, "cap": ["survey"]},
+    {"id": "DR-2", "kind": "drone", "x": 420, "y": 120, "home": "D2", "bat": 88, "speed": 58, "cap": ["survey"]},
+    {"id": "UGV-1", "kind": "ground", "x": 160, "y": 310, "home": "D1", "bat": 92, "speed": 30, "cap": ["deliver"]},
+    {"id": "UGV-2", "kind": "ground", "x": 830, "y": 470, "home": "D3", "bat": 85, "speed": 30, "cap": ["deliver"]},
+    {"id": "BT-1", "kind": "boat", "x": 520, "y": 320, "home": "D2", "bat": 96, "speed": 26, "cap": ["deliver", "rescue"]}
+  ],
+  "geofence": {"x": 80, "y": 50, "w": 840, "h": 520}
+}

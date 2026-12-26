@@ -1,0 +1,159 @@
+import json
+import unittest
+from pathlib import Path
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+
+from services.api.app import World, app
+from services.fleet.orch import Fleet
+from services.ingest.intake import ingest, parse_cap
+from services.intel.extract import estimate_demand, rules_extract
+from services.strategy.check import verify
+from services.strategy.ration import make_plan
+from sim.run import load_city, run_bench
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class TestPrahari(unittest.TestCase):
+    def setUp(self):
+        self.cfg = load_city()
+
+    def test_readme_sample(self):
+        depots = {
+            "D1": {"stock": {"water": 600, "medkit": 40}},
+            "D2": {"stock": {"water": 300, "medkit": 20}},
+        }
+        zones = {
+            "Z1": {"severity": 5, "demand": {"water": 500, "medkit": 30}},
+            "Z2": {"severity": 8, "demand": {"water": 400, "medkit": 50}},
+            "Z3": {"severity": 3, "demand": {"water": 300, "medkit": 10}},
+        }
+        roads = [
+            {"id": "e1", "a": "D1", "b": "Z1", "t": 5},
+            {"id": "e2", "a": "D1", "b": "Z2", "t": 5},
+            {"id": "e3", "a": "D1", "b": "Z3", "t": 5},
+            {"id": "e4", "a": "D2", "b": "Z1", "t": 5},
+            {"id": "e5", "a": "D2", "b": "Z2", "t": 5},
+            {"id": "e6", "a": "D2", "b": "Z3", "t": 5},
+        ]
+        dem = {z: dict(v["demand"]) for z, v in zones.items()}
+        sev = {z: v["severity"] for z, v in zones.items()}
+        p = make_plan(depots, zones, roads, ["e4"], dem, sev, {"water": 1, "medkit": 6}, lam=50)
+        self.assertTrue(verify(p, depots, zones, roads, ["e4"])["ok"])
+        self.assertLessEqual(p["stats"]["worst"]["water"], 26.0)
+        self.assertLessEqual(p["stats"]["worst"]["medkit"], 36.0)
+        for s in p["shipments"]:
+            self.assertNotIn("e4", s["edges"])
+
+    def test_invariants_and_safety_gate(self):
+        c = self.cfg
+        dem = {z: dict(v["demand"]) for z, v in c["zones"].items()}
+        sev = {z: v["severity"] for z, v in c["zones"].items()}
+        p = make_plan(c["depots"], c["zones"], c["roads"], c["blocked"], dem, sev, c["value"], lam=50)
+        chk = verify(p, c["depots"], c["zones"], c["roads"], c["blocked"])
+        self.assertTrue(chk["ok"], chk["errors"])
+        used = {}
+        for s in p["shipments"]:
+            self.assertIsInstance(s["qty"], int)
+            self.assertGreater(s["qty"], 0)
+            used[(s["depot"], s["resource"])] = used.get((s["depot"], s["resource"]), 0) + s["qty"]
+        for (d, r), q in used.items():
+            self.assertLessEqual(q, c["depots"][d]["stock"][r])
+
+        bad = {"shipments": [{"depot": "D1", "zone": "Z1", "resource": "medkit", "qty": 9999, "edges": ["BR2"]}],
+               "stats": p["stats"]}
+        bad_chk = verify(bad, c["depots"], c["zones"], c["roads"], ["BR2"])
+        self.assertFalse(bad_chk["ok"])
+        self.assertGreaterEqual(len(bad_chk["errors"]), 2)
+
+    def test_ingest_cap_dedup_hindi_and_injection(self):
+        xml = (ROOT / "data" / "sachet_sample.xml").read_text(encoding="utf-8")
+        caps = parse_cap(xml)
+        self.assertEqual(len(caps), 2)
+        reps = json.loads((ROOT / "data" / "reports_seed.json").read_text(encoding="utf-8"))
+        seen = set()
+        kept, dups = ingest(caps + reps, seen)
+        self.assertEqual(dups, 1)
+
+        incs = [rules_extract(r, self.cfg["zones"], i + 1) for i, r in enumerate(kept)]
+        hi = [a for a in incs if "Z2" in a["zone"] and "फंसे" in a["raw"]]
+        self.assertTrue(hi and hi[0]["type"] == "flood_trapped")
+
+        inj = [a for a in incs if "prompt_injection" in a["flags"]]
+        self.assertEqual(len(inj), 1)
+        self.assertEqual(inj[0]["status"], "flagged")
+        self.assertLess(inj[0]["confidence"], 0.4)
+
+        dem, _, recon = estimate_demand(self.cfg["zones"], incs)
+        self.assertEqual(dem["Z4"]["medkit"], self.cfg["zones"]["Z4"]["demand"]["medkit"])
+        self.assertIsInstance(recon, list)
+
+    def test_fleet_auction_kill_and_estop(self):
+        c = self.cfg
+        fl = Fleet(c["robots"], c["depots"], c["zones"], c["geofence"])
+        t = fl.add_task("survey", "Z1", "recon:1", prio=8, auto=True)
+        self.assertEqual(t["state"], "ACTIVE")
+        owner = t["bot_id"]
+        self.assertIn(owner, ("DR-1", "DR-2"))
+
+        fl.kill(owner)
+        self.assertEqual(t["state"], "ACTIVE")
+        self.assertNotEqual(t["bot_id"], owner)
+
+        fl.set_estop(True)
+        bx, by = fl.bots[t["bot_id"]]["x"], fl.bots[t["bot_id"]]["y"]
+        fl.step(1.0)
+        self.assertEqual(fl.bots[t["bot_id"]]["x"], bx)
+        self.assertEqual(fl.bots[t["bot_id"]]["y"], by)
+
+    def test_world_roles_and_replan_diff(self):
+        w = World(use_db=False)
+        w.load_wave()
+        p1 = w.gen_plan("t1")
+        with self.assertRaises(HTTPException) as ctx:
+            w.approve(p1["id"], role="viewer", actor="u1")
+        self.assertEqual(ctx.exception.status_code, 403)
+        w.approve(p1["id"], role="commander", actor="IC-01")
+        w.blocked.add("BR1")
+        p2 = w.gen_plan("cut:BR1")
+        self.assertGreater(p2["diff"]["total"], 0)
+        self.assertTrue(p2["check"]["ok"])
+
+    def test_api_smoke(self):
+        cl = TestClient(app)
+        self.assertEqual(cl.get("/").status_code, 200)
+        self.assertEqual(cl.get("/state").status_code, 200)
+        r = cl.post("/sim/seed")
+        self.assertEqual(r.status_code, 200)
+        r2 = cl.post("/roads/BR1/toggle")
+        self.assertEqual(r2.status_code, 200)
+        self.assertIn("diff", r2.json())
+        self.assertEqual(cl.post("/fleet/estop", json={"on": True}).json()["estop"], True)
+        self.assertEqual(cl.post("/fleet/estop", json={"on": False}).json()["estop"], False)
+
+        wi = cl.post("/whatif", json={"block": ["BR1"]})
+        self.assertEqual(wi.status_code, 200)
+        self.assertIn("delta_worst", wi.json())
+        incs = cl.get("/state").json()["incidents"]
+        unv = [a for a in incs if a["status"] != "verified"]
+        if unv:
+            iid = unv[0]["incident_id"]
+            self.assertEqual(cl.post(f"/incidents/{iid}/verify", json={}).status_code, 200)
+            self.assertEqual(cl.post(f"/incidents/{iid}/dismiss", json={}).status_code, 200)
+        self.assertEqual(cl.post("/fleet/rescue", json={"zone": "Z2"}).status_code, 200)
+        self.assertEqual(cl.get("/export").status_code, 200)
+
+    def test_benchmark_30_seeds(self):
+        r = run_bench(30, self.cfg)
+        self.assertEqual(r["seeds"], 30)
+        pm = r["methods"]["prahari"]
+        gm = r["methods"]["greedy"]
+        fm = r["methods"]["fcfs"]
+        self.assertLess(pm["worst_pct_mean"], gm["worst_pct_mean"])
+        self.assertLess(pm["worst_pct_mean"], fm["worst_pct_mean"])
+        self.assertLess(pm["solve_ms_mean"], 2000)
+
+
+if __name__ == "__main__":
+    unittest.main()

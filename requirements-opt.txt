@@ -1,0 +1,5 @@
+# Optional local exact solvers & realtime WS (not needed for lean Vercel deploy)
+scipy>=1.13
+numpy>=1.26
+websockets>=12.0
+# ortools>=9.10
