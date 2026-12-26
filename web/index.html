@@ -49,6 +49,7 @@
     <button id="btnLink" class="btn lav ghost" title="Simulate operator radio link loss">Link OK</button>
     <button id="btnSeed" class="btn pri">Load CAP Wave</button>
     <button id="btnPlan" class="btn lav">Re-plan</button>
+    <button id="btnEmgGuide" class="btn lav ghost" title="Open AI Emergency Intelligence Guide &amp; SOS">Emergency Guide</button>
     <button id="btnExport" class="btn lav ghost" title="Download plan and audit JSON">Export</button>
     <button id="btnReset" class="btn ghost">Reset</button>
     <button id="btnEstop" class="btn estop">E-STOP</button>
@@ -256,6 +257,98 @@
     <div class="tour-foot">
       <button id="tourPrev" class="btn ghost" type="button">Back</button>
       <button id="tourNext" class="btn pri" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<div id="emgModal" class="emg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="emgTitle">
+  <div id="emgDim" class="emg-dim"></div>
+  <div class="emg-dialog">
+    <div class="emg-head">
+      <div>
+        <div class="emg-eyebrow">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/></svg>
+          <span>AI Intelligence &middot; Verified Live Context + Safety Guidance</span>
+        </div>
+        <h2 id="emgTitle">AI Emergency Intelligence Guide</h2>
+        <p class="emg-sub">Checks real NDMA SACHET official alerts and real mapped OpenStreetMap facilities for your area, and clearly separates verified facts from AI-generated guidance.</p>
+      </div>
+      <div class="emg-head-act">
+        <a href="tel:112" class="btn estop emg-call-top" title="Dial 112 immediately">Call 112</a>
+        <button id="emgClose" class="btn ghost mini" type="button" aria-label="Close Emergency Guide">&times;</button>
+      </div>
+    </div>
+
+    <div class="emg-body">
+      <div id="emgHelplines" class="emg-helplines" aria-label="Emergency helpline numbers">
+        <a class="emg-help" href="tel:112"><div><span>National Emergency</span><b class="mono">112</b></div><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+        <a class="emg-help" href="tel:108"><div><span>Ambulance</span><b class="mono">108</b></div><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+        <a class="emg-help" href="tel:101"><div><span>Fire &amp; Rescue</span><b class="mono">101</b></div><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+        <a class="emg-help" href="tel:100"><div><span>Police</span><b class="mono">100</b></div><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+        <a class="emg-help" href="tel:1078"><div><span>NDMA Helpline</span><b class="mono">1078</b></div><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+
+      <form id="emgForm" class="emg-card">
+        <div class="emg-loc-box">
+          <div class="emg-label-row">
+            <label for="emgSearch">Where is the situation happening? *</label>
+            <button id="emgGpsBtn" type="button" class="btn mini lav ghost">Use My GPS</button>
+          </div>
+          <div class="emg-search-wrap">
+            <input id="emgSearch" type="search" autocomplete="off" placeholder="Quick search any State, District, Taluka, or City (e.g. Palghar, Vasai, Pune, Guwahati)...">
+            <div id="emgSearchRes" class="emg-search-res hidden"></div>
+          </div>
+          <div class="emg-grid-4">
+            <label class="emg-f"><span>State / UT</span><select id="emgState"></select></label>
+            <label class="emg-f"><span>District</span><select id="emgDistrict"></select></label>
+            <label class="emg-f"><span>Taluka / Sub-district</span><select id="emgTaluka"></select></label>
+            <label class="emg-f"><span>City / Town (ULB)</span><select id="emgCity"></select></label>
+          </div>
+          <div id="emgLocMeta" class="emg-loc-meta mono"></div>
+        </div>
+
+        <div class="emg-grid-3">
+          <label class="emg-f">
+            <span>Emergency Type *</span>
+            <select id="emgType">
+              <option>Flood / Waterlogging</option>
+              <option>Cyclone / High Wind</option>
+              <option>Fire / Smoke</option>
+              <option>Medical Emergency</option>
+              <option>Earthquake / Collapse</option>
+              <option>Landslide / Mudslide</option>
+              <option>Gas Leak / Hazmat</option>
+              <option>Coastal Surge / Drowning</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="emg-f">
+            <span>People Affected</span>
+            <input id="emgPeople" type="number" min="1" max="500000" value="1">
+          </label>
+          <label class="emg-f">
+            <span>Are you in immediate physical danger?</span>
+            <select id="emgDanger">
+              <option>Yes — immediate danger</option>
+              <option selected>Unsure / escalating</option>
+              <option>No — stable / precautionary</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="emg-f">
+          <span>What happened? *</span>
+          <textarea id="emgDesc" rows="3" required placeholder="Describe what happened clearly (e.g., water entered ground floor near main road, elderly person needs assistance)..."></textarea>
+        </label>
+
+        <div class="emg-actions">
+          <button id="emgAnalyzeBtn" type="submit" class="btn pri">Analyze &amp; Get Live Guidance</button>
+          <button id="emgSosBtn" type="button" class="btn estop armed">SOS — Dispatch Help &amp; Share Location</button>
+        </div>
+      </form>
+
+      <div id="emgSosOut" class="emg-sos-out hidden" aria-live="assertive"></div>
+      <div id="emgResults" class="emg-results hidden" aria-live="polite"></div>
     </div>
   </div>
 </div>

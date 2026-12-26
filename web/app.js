@@ -1233,3 +1233,348 @@ if (!localStorage.getItem(TOUR_KEY)) {
   const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 1950;
   setTimeout(() => openTour(0), delay);
 }
+
+/* ---- AI Emergency Intelligence Guide & Integrated SOS ---- */
+(() => {
+  const modal = $("emgModal");
+  if (!modal) return;
+
+  let dir = [];
+  let loaded = false;
+  let selectedLoc = null; // {state, district, taluka, city, lat, lon, source}
+  let searchTimer = null;
+
+  const setOpts = (selEl, values, pick) => {
+    selEl.innerHTML = "";
+    const uniq = [...new Set(values)];
+    for (const v of uniq) {
+      const o = el("option", {value: v}, v);
+      if (v === pick) o.selected = true;
+      selEl.appendChild(o);
+    }
+  };
+
+  function updateLocMeta(note = "") {
+    const m = $("emgLocMeta");
+    if (!m || !selectedLoc) return;
+    const src = selectedLoc.source === "gps"
+      ? "GPS live coordinates"
+      : (selectedLoc.source === "osm_nominatim_live" ? "OpenStreetMap Nominatim live" : "India directory ready");
+    m.textContent = `${src} · ${Number(selectedLoc.lat).toFixed(4)}° N, ${Number(selectedLoc.lon).toFixed(4)}° E` + (note ? ` · ${note}` : "");
+  }
+
+  function syncCascade(prefState, prefDist, prefTal, prefCity) {
+    const sEl = $("emgState"), dEl = $("emgDistrict"), tEl = $("emgTaluka"), cEl = $("emgCity");
+    if (!dir.length) return;
+    const states = dir.map(r => r.state);
+    const st = states.includes(prefState) ? prefState : states[0];
+    setOpts(sEl, states, st);
+
+    const byS = dir.filter(r => r.state === st);
+    const dists = byS.map(r => r.district);
+    const dist = dists.includes(prefDist) ? prefDist : dists[0];
+    setOpts(dEl, dists, dist);
+
+    const byD = byS.filter(r => r.district === dist);
+    const tals = byD.map(r => r.taluka);
+    const tal = tals.includes(prefTal) ? prefTal : tals[0];
+    setOpts(tEl, tals, tal);
+
+    const byT = byD.filter(r => r.taluka === tal);
+    const cities = byT.map(r => r.city);
+    const city = cities.includes(prefCity) ? prefCity : cities[0];
+    setOpts(cEl, cities, city);
+
+    const row = byT.find(r => r.city === city) || byT[0] || dir[0];
+    selectedLoc = {
+      state: row.state, district: row.district, taluka: row.taluka,
+      city: row.city, lat: row.lat, lon: row.lon, source: "directory"
+    };
+    updateLocMeta();
+  }
+
+  function applyCustomLoc(item) {
+    if (!dir.some(r => r.state === item.state && r.district === item.district && r.taluka === item.taluka && r.city === item.city)) {
+      dir.push({
+        state: item.state || "India",
+        district: item.district || item.city || "District",
+        taluka: item.taluka || item.district || item.city || "Taluka",
+        city: item.city || item.district || "Area",
+        lat: Number(item.lat),
+        lon: Number(item.lon)
+      });
+    }
+    syncCascade(item.state, item.district, item.taluka, item.city);
+    selectedLoc = {
+      state: item.state, district: item.district, taluka: item.taluka,
+      city: item.city, lat: Number(item.lat), lon: Number(item.lon),
+      source: item.source || "osm_nominatim_live"
+    };
+    updateLocMeta();
+  }
+
+  async function ensureLocations() {
+    if (loaded) return;
+    try {
+      const data = await api("/emergency/locations");
+      dir = data.locations || [];
+      loaded = true;
+      syncCascade("Maharashtra", "Palghar", "Palghar", "Palghar");
+    } catch {
+      $("emgLocMeta").textContent = "Could not reach backend location directory.";
+    }
+  }
+
+  function openEmg() {
+    modal.classList.remove("hidden");
+    ensureLocations();
+  }
+
+  function closeEmg() {
+    modal.classList.add("hidden");
+    $("emgSearchRes")?.classList.add("hidden");
+  }
+
+  $("btnEmgGuide")?.addEventListener("click", openEmg);
+  $("emgClose")?.addEventListener("click", closeEmg);
+  $("emgDim")?.addEventListener("click", closeEmg);
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeEmg();
+  });
+
+  $("emgState")?.addEventListener("change", e => syncCascade(e.target.value));
+  $("emgDistrict")?.addEventListener("change", e => syncCascade($("emgState").value, e.target.value));
+  $("emgTaluka")?.addEventListener("change", e => syncCascade($("emgState").value, $("emgDistrict").value, e.target.value));
+  $("emgCity")?.addEventListener("change", e => syncCascade($("emgState").value, $("emgDistrict").value, $("emgTaluka").value, e.target.value));
+
+  // Quick search (local India directory + live OSM Nominatim)
+  $("emgSearch")?.addEventListener("input", e => {
+    const q = e.target.value.trim();
+    const box = $("emgSearchRes");
+    clearTimeout(searchTimer);
+    if (q.length < 2) { box.classList.add("hidden"); return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const res = await api(`/emergency/search?q=${encodeURIComponent(q)}`);
+        const items = res.results || [];
+        if (!items.length) {
+          box.innerHTML = `<div class="empty" style="padding:8px">No matching Indian location found.</div>`;
+        } else {
+          box.innerHTML = items.map((it, idx) =>
+            `<button type="button" class="emg-sitem" data-idx="${idx}">
+              <span>${esc(it.label)}</span>
+              <small>${it.source === "osm_nominatim_live" ? "OSM LIVE" : "DIR"}</small>
+            </button>`
+          ).join("");
+          box.querySelectorAll(".emg-sitem").forEach(btn => {
+            btn.onclick = () => {
+              const picked = items[Number(btn.dataset.idx)];
+              applyCustomLoc(picked);
+              $("emgSearch").value = picked.city;
+              box.classList.add("hidden");
+            };
+          });
+        }
+        box.classList.remove("hidden");
+      } catch {
+        box.classList.add("hidden");
+      }
+    }, 260);
+  });
+
+  // Browser GPS capture
+  $("emgGpsBtn")?.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      toast("Geolocation not supported in this browser", "warn");
+      return;
+    }
+    toast("Requesting GPS coordinates…", "");
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lon = Number(pos.coords.longitude.toFixed(5));
+        const acc = Math.round(pos.coords.accuracy || 0);
+        selectedLoc = {
+          ...(selectedLoc || {state: "India", district: "", taluka: "", city: "GPS Pin"}),
+          lat, lon, source: "gps"
+        };
+        updateLocMeta(`±${acc}m`);
+        toast(`GPS lock acquired (${lat}, ${lon})`, "ok");
+      },
+      () => toast("GPS permission denied — using selected area coordinates", "warn"),
+      {enableHighAccuracy: true, timeout: 6000}
+    );
+  });
+
+  function renderResults(data) {
+    const out = $("emgResults");
+    if (!out) return;
+    const vf = data.verified_facts || {};
+    const ag = data.ai_guidance || {};
+    const wx = vf.weather;
+
+    const alertsHtml = (vf.official_alerts && vf.official_alerts.length)
+      ? `<ul class="emg-list">${vf.official_alerts.map(a => `<li><b>[Sev ${esc(a.severity)}]</b> ${esc(a.text)} <span class="hint">(${esc(a.source)})</span></li>`).join("")}</ul>`
+      : `<div class="hint">No matching area alert among ${vf.alerts_total_feed || 0} active feed items (${vf.alerts_live ? "NDMA SACHET live" : "cached sample"}).</div>`;
+
+    const wxHtml = wx
+      ? `<div class="emg-wx">
+           <div><span>Condition</span><b>${esc(wx.condition)}</b></div>
+           <div><span>Temp / Rain</span><b>${wx.temp_c}°C / ${wx.rain_mm}mm</b></div>
+           <div><span>Wind / Gust</span><b>${wx.wind_kmh} / ${wx.gust_kmh} km/h</b></div>
+           <div><span>Humidity</span><b>${wx.humidity}%</b></div>
+         </div>`
+      : `<div class="hint">Live weather unavailable right now (offline/timeout).</div>`;
+
+    const facHtml = (vf.nearby_facilities && vf.nearby_facilities.length)
+      ? vf.nearby_facilities.map(f =>
+          `<div class="emg-fac">
+            <div><b>${esc(f.name)}</b> <span class="hint">· ${esc(f.kind)}${f.phone ? " · " + esc(f.phone) : ""}</span></div>
+            <a href="${esc(f.map_url)}" target="_blank" rel="noopener noreferrer">${f.distance_km} km ↗</a>
+          </div>`
+        ).join("")
+      : `<div class="hint">${vf.facilities_live ? "No named hospitals/fire/police stations mapped within 5 km on OSM." : "OpenStreetMap Overpass facility lookup unavailable offline — no unverified facilities fabricated."}</div>`;
+
+    const pCls = ag.priority_level === "CRITICAL" ? "bad" : (ag.priority_level === "ELEVATED" ? "warn" : "ok");
+
+    out.innerHTML = `
+      <section class="emg-panel verified">
+        <div class="emg-panel-h">
+          <b>Verified Live Context</b>
+          <span class="badge ${vf.live ? "ok" : "warn"}">${vf.live ? "LIVE FETCHED" : "CACHED / OFFLINE"}</span>
+        </div>
+        <div class="emg-sec">
+          <h4>NDMA SACHET Official Alerts (${esc(vf.alerts_source)})</h4>
+          ${alertsHtml}
+        </div>
+        <div class="emg-sec">
+          <h4>Local Weather — ${esc(data.location.city)} (${data.location.lat}, ${data.location.lon})</h4>
+          ${wxHtml}
+        </div>
+        <div class="emg-sec">
+          <h4>Nearby Mapped OSM Facilities — 5 km (${esc(vf.facilities_source)})</h4>
+          ${facHtml}
+        </div>
+      </section>
+
+      <section class="emg-panel guidance">
+        <div class="emg-panel-h">
+          <b>Safety Guidance</b>
+          <span class="badge ${pCls}">${esc(ag.priority_level || "STANDARD")}</span>
+        </div>
+        <div class="emg-disc">${esc(ag.disclaimer)}</div>
+        <div class="emg-sec">
+          <h4>Immediate Actions</h4>
+          <ul class="emg-list">${(ag.immediate_steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        </div>
+        <div class="emg-sec">
+          <h4>Do NOT Do</h4>
+          <ul class="emg-list">${(ag.avoid || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        </div>
+        <div class="emg-sec">
+          <h4>Keep Ready</h4>
+          <ul class="emg-list">${(ag.essentials || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        </div>
+        ${(ag.notes && ag.notes.length) ? `<div class="emg-sec"><h4>Situational Notes</h4><ul class="emg-list">${ag.notes.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
+      </section>
+    `;
+    out.classList.remove("hidden");
+  }
+
+  // Analyze & Get Live Guidance
+  $("emgForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const desc = $("emgDesc").value.trim();
+    if (desc.length < 4) {
+      toast("Please describe what happened (at least 4 characters)", "warn");
+      $("emgDesc").focus();
+      return;
+    }
+    const btn = $("emgAnalyzeBtn");
+    btn.disabled = true;
+    btn.textContent = "Checking live feeds…";
+    try {
+      const payload = {
+        state: selectedLoc?.state || $("emgState").value || "Maharashtra",
+        district: selectedLoc?.district || $("emgDistrict").value || "Palghar",
+        taluka: selectedLoc?.taluka || $("emgTaluka").value || "Palghar",
+        city: selectedLoc?.city || $("emgCity").value || "Palghar",
+        emergency_type: $("emgType").value,
+        people_affected: Math.max(1, Number($("emgPeople").value) || 1),
+        danger_level: $("emgDanger").value,
+        description: desc,
+        lat: selectedLoc?.lat ?? null,
+        lon: selectedLoc?.lon ?? null
+      };
+      const data = await api("/emergency/guide", "POST", payload);
+      renderResults(data);
+      toast("Verified live context & safety guidance ready", "ok");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Analyze & Get Live Guidance";
+    }
+  });
+
+  // Integrated SOS button
+  $("emgSosBtn")?.addEventListener("click", async () => {
+    const btn = $("emgSosBtn");
+    btn.disabled = true;
+    btn.textContent = "Dispatching SOS…";
+    try {
+      const desc = $("emgDesc").value.trim() || `Emergency SOS triggered for ${$("emgType").value}. Immediate assistance requested.`;
+      const payload = {
+        state: selectedLoc?.state || $("emgState").value || "Maharashtra",
+        district: selectedLoc?.district || $("emgDistrict").value || "",
+        taluka: selectedLoc?.taluka || $("emgTaluka").value || "",
+        city: selectedLoc?.city || $("emgCity").value || "",
+        emergency_type: $("emgType").value,
+        people_affected: Math.max(1, Number($("emgPeople").value) || 1),
+        danger_level: $("emgDanger").value,
+        description: desc,
+        lat: selectedLoc?.lat ?? null,
+        lon: selectedLoc?.lon ?? null
+      };
+      const r = await api("/emergency/sos", "POST", payload);
+      const box = $("emgSosOut");
+      const unitTxt = r.estop_active
+        ? "E-STOP active — queued for operator clearance"
+        : (r.assigned_unit ? `Assigned ${r.assigned_unit} (${r.task_id})` : `Queued (${r.task_id || "pending"})`);
+      const smsHref = `sms:112?body=${encodeURIComponent(r.share_text)}`;
+      box.innerHTML = `
+        <div class="emg-sos-top">
+          <b>SOS DISPATCHED · ${esc(r.sos_id)} (${esc(r.incident_id)})</b>
+          <span class="badge bad">SEVERITY 10 · ${esc(r.zone)}</span>
+        </div>
+        <div class="hint">Logged in PRAHARI control room (${esc(r.zone_name)}), audit trail &amp; plan ${esc(r.plan_id)}. Fleet: <b>${esc(unitTxt)}</b></div>
+        <div class="emg-sos-msg">${esc(r.share_text)}</div>
+        <div class="emg-sos-btns">
+          <a href="tel:112" class="btn estop mini">Call 112 Now</a>
+          <a href="${smsHref}" class="btn pri mini">SMS Alert</a>
+          <button type="button" id="emgCopySos" class="btn lav mini">Copy SOS Text</button>
+          <button type="button" id="emgViewSosMap" class="btn ok mini">View on Map</button>
+        </div>
+      `;
+      box.classList.remove("hidden");
+      $("emgCopySos")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(r.share_text);
+          toast("SOS message copied to clipboard", "ok");
+        } catch {
+          toast("Select & copy the SOS text box manually", "warn");
+        }
+      });
+      $("emgViewSosMap")?.addEventListener("click", () => {
+        closeEmg();
+        selZ = r.zone;
+        refreshState();
+        if (lmap) lmap.flyTo([r.lat, r.lon], 9, {duration: 0.7});
+      });
+      refreshState();
+      toast(`SOS ${r.sos_id} logged & dispatched → ${r.zone}`, "bad");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "SOS — Dispatch Help & Share Location";
+    }
+  });
+})();

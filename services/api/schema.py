@@ -53,3 +53,30 @@ class RescueIn(BaseModel):
     note: str = "human-approved rescue"
     actor: str = "NDMA-IC-01"
 
+
+class EmergencyGuideIn(BaseModel):
+    state: str = "Maharashtra"
+    district: str = "Palghar"
+    taluka: str = "Palghar"
+    city: str = "Palghar"
+    emergency_type: str = "Flood / Waterlogging"
+    people_affected: int = Field(1, ge=1, le=500000)
+    danger_level: str = "Unsure / escalating"
+    description: str = Field(..., min_length=4, max_length=2000)
+    lat: Optional[float] = Field(None, ge=-90, le=90)
+    lon: Optional[float] = Field(None, ge=-180, le=180)
+
+
+class SosIn(BaseModel):
+    state: str = "Maharashtra"
+    district: str = ""
+    taluka: str = ""
+    city: str = ""
+    emergency_type: str = "Flood / Waterlogging"
+    people_affected: int = Field(1, ge=1, le=500000)
+    danger_level: str = "Yes — immediate danger"
+    description: str = Field(..., min_length=2, max_length=2000)
+    lat: Optional[float] = Field(None, ge=-90, le=90)
+    lon: Optional[float] = Field(None, ge=-180, le=180)
+    actor: str = "CITIZEN-SOS"
+

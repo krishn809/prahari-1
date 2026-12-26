@@ -10,8 +10,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from services.api.db import Store
-from services.api.schema import ApproveIn, EstopIn, IncActIn, ModeIn, PolicyIn, RejectIn, ReportIn, RescueIn, WhatIfIn
+from services.api.schema import ApproveIn, EmergencyGuideIn, EstopIn, IncActIn, ModeIn, PolicyIn, RejectIn, ReportIn, RescueIn, SosIn, WhatIfIn
 from services.fleet.orch import Fleet
+from services.ingest.emergency import HELPLINES, INDIA_LOCATIONS, analyze_emergency, get_directory, nearest_zone_id, search_locations
 from services.ingest.intake import ingest, now_iso, parse_cap
 from services.ingest.live import fetch_cap_alerts, get_live_intel
 from services.intel.extract import estimate_demand, llm_extract
@@ -45,6 +46,8 @@ class World:
         self.dups = 0
         self.incidents = []
         self.inc_seq = 1
+        self.sos_seq = 1
+        self.sos_log = []
         self.plans = []
         self.active_plan = None
         self.pending_plan = None
@@ -372,6 +375,120 @@ async def live_ingest():
         "dups": dups,
         "plan_id": p["id"] if p else None,
     }
+
+
+@app.get("/emergency/locations")
+def emergency_locations():
+    return get_directory()
+
+
+@app.get("/emergency/search")
+def emergency_search(q: str = ""):
+    return search_locations(q, allow_network=True)
+
+
+@app.post("/emergency/guide")
+def emergency_guide(body: EmergencyGuideIn):
+    return analyze_emergency(
+        state=body.state,
+        district=body.district,
+        taluka=body.taluka,
+        city=body.city,
+        emergency_type=body.emergency_type,
+        people_affected=body.people_affected,
+        danger_level=body.danger_level,
+        description=body.description,
+        lat=body.lat,
+        lon=body.lon,
+        allow_network=True,
+    )
+
+
+@app.post("/emergency/sos")
+async def emergency_sos(body: SosIn):
+    lat, lon = body.lat, body.lon
+    if lat is None or lon is None:
+        m = next(
+            (r for r in INDIA_LOCATIONS if r["city"].lower() == (body.city or "").lower()),
+            None,
+        ) or next(
+            (r for r in INDIA_LOCATIONS if r["district"].lower() == (body.district or "").lower()),
+            None,
+        ) or next(
+            (r for r in INDIA_LOCATIONS if r["state"].lower() == (body.state or "").lower()),
+            INDIA_LOCATIONS[0],
+        )
+        lat, lon = m["lat"], m["lon"]
+
+    zid = nearest_zone_id(float(lat), float(lon), W.zones)
+    sos_id = f"SOS-{W.sos_seq:03d}"
+    W.sos_seq += 1
+    inc_id = f"INC-{W.inc_seq:04d}"
+    W.inc_seq += 1
+
+    place = ", ".join([p for p in (body.city, body.taluka, body.district, body.state) if p]) or W.zones[zid]["name"]
+    et_low = body.emergency_type.lower()
+    inc_type = (
+        "medical_need" if "medical" in et_low
+        else ("flood_trapped" if "flood" in et_low or "surge" in et_low or "cyclone" in et_low else "relief_request")
+    )
+    res_list = ["water", "medkit"] if "medical" in et_low else ["water", "medkit", "food"]
+
+    inc = {
+        "incident_id": inc_id,
+        "zone": zid,
+        "type": inc_type,
+        "location": {"lat": round(float(lat), 5), "lon": round(float(lon), 5), "accuracy_m": 25},
+        "people_affected": {"estimate": int(body.people_affected), "low": int(body.people_affected), "high": int(body.people_affected)},
+        "severity": 10,
+        "confidence": 0.96,
+        "resources": res_list,
+        "sources": [f"sos:{sos_id}"],
+        "status": "verified",
+        "flags": ["sos_priority"],
+        "raw": f"[SOS {sos_id}] {body.emergency_type} at {place}: {body.description}"[:160],
+        "observed_at": now_iso(),
+        "extractor": "sos_direct",
+    }
+    W.incidents.append(inc)
+    if W.db:
+        W.db.save_report(f"sos:{sos_id}", "field", inc)
+
+    task = W.fleet.add_task(
+        "rescue",
+        zid,
+        f"{sos_id}:{zid}",
+        prio=10,
+        meta={"note": f"SOS {sos_id} — {body.emergency_type} at {place}"},
+        auto=False,
+    )
+    W.log(body.actor, "sos_triggered", f"{sos_id} {body.emergency_type} @ {place} ({round(float(lat),4)},{round(float(lon),4)}) -> {zid}")
+    plan = W.gen_plan(trigger=f"sos:{sos_id}")
+
+    share_text = (
+        f"SOS {sos_id} | {body.emergency_type} | Danger: {body.danger_level} | "
+        f"People: {body.people_affected} | Location: {place} "
+        f"({round(float(lat),5)}, {round(float(lon),5)}) | Details: {body.description[:180]}"
+    )
+    receipt = {
+        "sos_id": sos_id,
+        "incident_id": inc_id,
+        "zone": zid,
+        "zone_name": W.zones[zid]["name"],
+        "plan_id": plan["id"],
+        "task_id": task["id"] if task else None,
+        "assigned_unit": task["bot_id"] if task else None,
+        "estop_active": W.fleet.estop,
+        "place": place,
+        "lat": round(float(lat), 5),
+        "lon": round(float(lon), 5),
+        "ts": now_iso(),
+        "share_text": share_text,
+        "helplines": HELPLINES,
+    }
+    W.sos_log.append(receipt)
+    await W.broadcast()
+    return receipt
 
 
 @app.post("/sim/reset")

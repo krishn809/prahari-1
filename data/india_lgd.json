@@ -1,0 +1,581 @@
+{
+  "meta": {
+    "source": "Official-aligned India LGD directory (bundled local copy + live Nominatim augmentation)",
+    "states_count": 36
+  },
+  "states": {
+    "Maharashtra": {
+      "lat": 19.7515, "lon": 75.7139, "sdma_helpline": "1070",
+      "districts": {
+        "Palghar": {
+          "lat": 19.6967, "lon": 72.7699,
+          "talukas": {
+            "Palghar": {"lat": 19.6967, "lon": 72.7699, "cities": ["Palghar", "Boisar", "Kelwa", "Satpati", "Mahim"]},
+            "Vasai": {"lat": 19.3919, "lon": 72.8397, "cities": ["Vasai-Virar", "Vasai", "Nalasopara", "Virar", "Naigaon"]},
+            "Dahanu": {"lat": 19.9903, "lon": 72.7438, "cities": ["Dahanu", "Gholvad", "Bordi", "Kasa"]},
+            "Wada": {"lat": 19.6540, "lon": 73.1440, "cities": ["Wada", "Kudus"]},
+            "Jawhar": {"lat": 19.9056, "lon": 73.2341, "cities": ["Jawhar"]},
+            "Talasari": {"lat": 20.1235, "lon": 72.9129, "cities": ["Talasari"]},
+            "Vikramgad": {"lat": 19.7945, "lon": 73.0910, "cities": ["Vikramgad"]},
+            "Mokhada": {"lat": 19.9367, "lon": 73.3446, "cities": ["Mokhada"]}
+          }
+        },
+        "Mumbai Suburban": {
+          "lat": 19.1136, "lon": 72.8697,
+          "talukas": {
+            "Kurla": {"lat": 19.0728, "lon": 72.8826, "cities": ["Kurla East", "Chembur", "Ghatkopar", "Vikhroli"]},
+            "Andheri": {"lat": 19.1197, "lon": 72.8464, "cities": ["Andheri West", "Andheri East", "Bandra", "Vile Parle", "Juhu"]},
+            "Borivali": {"lat": 19.2307, "lon": 72.8567, "cities": ["Borivali", "Kandivali", "Malad", "Dahisar"]}
+          }
+        },
+        "Mumbai City": {
+          "lat": 18.9388, "lon": 72.8354,
+          "talukas": {
+            "Mumbai City": {"lat": 18.9388, "lon": 72.8354, "cities": ["Colaba", "Fort", "Dadar", "Sion", "Byculla", "Worli", "Parel"]}
+          }
+        },
+        "Thane": {
+          "lat": 19.2183, "lon": 72.9781,
+          "talukas": {
+            "Thane": {"lat": 19.2183, "lon": 72.9781, "cities": ["Thane", "Mira-Bhayandar", "Kalwa", "Mumbra"]},
+            "Kalyan": {"lat": 19.2403, "lon": 73.1305, "cities": ["Kalyan-Dombivli", "Kalyan", "Dombivli"]},
+            "Bhiwandi": {"lat": 19.2813, "lon": 73.0483, "cities": ["Bhiwandi"]},
+            "Ulhasnagar": {"lat": 19.2215, "lon": 73.1645, "cities": ["Ulhasnagar", "Ambernath", "Badlapur"]}
+          }
+        },
+        "Raigad": {
+          "lat": 18.5158, "lon": 73.1822,
+          "talukas": {
+            "Alibaug": {"lat": 18.6414, "lon": 72.8722, "cities": ["Alibaug", "Revdanda", "Nagaon"]},
+            "Panvel": {"lat": 18.9894, "lon": 73.1175, "cities": ["Panvel", "Uran", "Kharghar", "Navi Mumbai"]},
+            "Mahad": {"lat": 18.0835, "lon": 73.4184, "cities": ["Mahad", "Poladpur"]},
+            "Pen": {"lat": 18.7376, "lon": 73.0951, "cities": ["Pen"]}
+          }
+        },
+        "Pune": {
+          "lat": 18.5204, "lon": 73.8567,
+          "talukas": {
+            "Pune City": {"lat": 18.5204, "lon": 73.8567, "cities": ["Pune", "Kothrud", "Hadapsar", "Shivajinagar"]},
+            "Haveli": {"lat": 18.5913, "lon": 73.7389, "cities": ["Pimpri-Chinchwad", "Hinjewadi", "Wagholi"]},
+            "Maval": {"lat": 18.7557, "lon": 73.4091, "cities": ["Lonavala", "Talegaon", "Khandala"]},
+            "Baramati": {"lat": 18.1517, "lon": 74.5772, "cities": ["Baramati"]}
+          }
+        },
+        "Ratnagiri": {
+          "lat": 16.9902, "lon": 73.3120,
+          "talukas": {
+            "Ratnagiri": {"lat": 16.9902, "lon": 73.3120, "cities": ["Ratnagiri", "Ganpatipule"]},
+            "Chiplun": {"lat": 17.5323, "lon": 73.5178, "cities": ["Chiplun"]}
+          }
+        },
+        "Nagpur": {
+          "lat": 21.1458, "lon": 79.0882,
+          "talukas": {
+            "Nagpur Urban": {"lat": 21.1458, "lon": 79.0882, "cities": ["Nagpur", "Kamptee"]}
+          }
+        }
+      }
+    },
+    "Tamil Nadu": {
+      "lat": 11.1271, "lon": 78.6569, "sdma_helpline": "1070",
+      "districts": {
+        "Chennai": {
+          "lat": 13.0827, "lon": 80.2707,
+          "talukas": {
+            "Velachery": {"lat": 12.9815, "lon": 80.2180, "cities": ["Velachery", "Adyar", "Guindy", "Taramani"]},
+            "Mylapore": {"lat": 13.0339, "lon": 80.2619, "cities": ["Mylapore", "Triplicane", "Marina"]},
+            "Egmore": {"lat": 13.0732, "lon": 80.2609, "cities": ["Egmore", "T. Nagar", "Nungambakkam"]},
+            "Sholinganallur": {"lat": 12.9010, "lon": 80.2279, "cities": ["Sholinganallur", "Medavakkam", "Pallikaranai"]}
+          }
+        },
+        "Cuddalore": {
+          "lat": 11.7480, "lon": 79.7714,
+          "talukas": {
+            "Cuddalore": {"lat": 11.7480, "lon": 79.7714, "cities": ["Cuddalore", "Panruti"]},
+            "Chidambaram": {"lat": 11.3992, "lon": 79.6935, "cities": ["Chidambaram", "Pichavaram"]}
+          }
+        },
+        "Chengalpattu": {
+          "lat": 12.6819, "lon": 79.9888,
+          "talukas": {
+            "Tambaram": {"lat": 12.9249, "lon": 80.1000, "cities": ["Tambaram", "Chromepet", "Pallavaram"]},
+            "Chengalpattu": {"lat": 12.6819, "lon": 79.9888, "cities": ["Chengalpattu", "Mahabalipuram"]}
+          }
+        },
+        "Coimbatore": {
+          "lat": 11.0168, "lon": 76.9558,
+          "talukas": {
+            "Coimbatore North": {"lat": 11.0168, "lon": 76.9558, "cities": ["Coimbatore", "Mettupalayam"]}
+          }
+        },
+        "Madurai": {
+          "lat": 9.9252, "lon": 78.1198,
+          "talukas": {
+            "Madurai North": {"lat": 9.9252, "lon": 78.1198, "cities": ["Madurai"]}
+          }
+        },
+        "Nagapattinam": {
+          "lat": 10.7672, "lon": 79.8449,
+          "talukas": {
+            "Nagapattinam": {"lat": 10.7672, "lon": 79.8449, "cities": ["Nagapattinam", "Velankanni"]}
+          }
+        }
+      }
+    },
+    "Andhra Pradesh": {
+      "lat": 15.9129, "lon": 79.7400, "sdma_helpline": "1070",
+      "districts": {
+        "Visakhapatnam": {
+          "lat": 17.6868, "lon": 83.2185,
+          "talukas": {
+            "Visakhapatnam Urban": {"lat": 17.6868, "lon": 83.2185, "cities": ["Visakhapatnam", "Gajuwaka", "Bheemunipatnam"]}
+          }
+        },
+        "Krishna": {
+          "lat": 16.1875, "lon": 81.1389,
+          "talukas": {
+            "Machilipatnam": {"lat": 16.1875, "lon": 81.1389, "cities": ["Machilipatnam", "Gudivada"]},
+            "Avanigadda": {"lat": 16.0215, "lon": 80.9194, "cities": ["Avanigadda"]}
+          }
+        },
+        "NTR": {
+          "lat": 16.5062, "lon": 80.6480,
+          "talukas": {
+            "Vijayawada": {"lat": 16.5062, "lon": 80.6480, "cities": ["Vijayawada", "Ibrahimpatnam"]}
+          }
+        },
+        "Kakinada": {
+          "lat": 16.9891, "lon": 82.2475,
+          "talukas": {
+            "Kakinada Urban": {"lat": 16.9891, "lon": 82.2475, "cities": ["Kakinada", "Pithapuram"]}
+          }
+        },
+        "Nellore": {
+          "lat": 14.4426, "lon": 79.9865,
+          "talukas": {
+            "Nellore": {"lat": 14.4426, "lon": 79.9865, "cities": ["Nellore", "Gudur"]}
+          }
+        }
+      }
+    },
+    "Assam": {
+      "lat": 26.2006, "lon": 92.9376, "sdma_helpline": "1070",
+      "districts": {
+        "Kamrup Metropolitan": {
+          "lat": 26.1445, "lon": 91.7362,
+          "talukas": {
+            "Guwahati": {"lat": 26.1445, "lon": 91.7362, "cities": ["Guwahati", "Dispur", "Kamakhya"]},
+            "Azara": {"lat": 26.1157, "lon": 91.6130, "cities": ["Azara", "Rani"]}
+          }
+        },
+        "Cachar": {
+          "lat": 24.8333, "lon": 92.7789,
+          "talukas": {
+            "Silchar": {"lat": 24.8333, "lon": 92.7789, "cities": ["Silchar"]}
+          }
+        },
+        "Dibrugarh": {
+          "lat": 27.4728, "lon": 94.9120,
+          "talukas": {
+            "Dibrugarh East": {"lat": 27.4728, "lon": 94.9120, "cities": ["Dibrugarh"]}
+          }
+        },
+        "Barpeta": {
+          "lat": 26.3216, "lon": 91.0044,
+          "talukas": {
+            "Barpeta": {"lat": 26.3216, "lon": 91.0044, "cities": ["Barpeta", "Barpeta Road"]}
+          }
+        }
+      }
+    },
+    "Kerala": {
+      "lat": 10.8505, "lon": 76.2711, "sdma_helpline": "1070",
+      "districts": {
+        "Ernakulam": {
+          "lat": 9.9312, "lon": 76.2673,
+          "talukas": {
+            "Kochi": {"lat": 9.9312, "lon": 76.2673, "cities": ["Kochi", "Ernakulam", "Fort Kochi"]},
+            "Aluva": {"lat": 10.1004, "lon": 76.3570, "cities": ["Aluva", "Angamaly"]}
+          }
+        },
+        "Thiruvananthapuram": {
+          "lat": 8.5241, "lon": 76.9366,
+          "talukas": {
+            "Thiruvananthapuram": {"lat": 8.5241, "lon": 76.9366, "cities": ["Thiruvananthapuram", "Kovalam"]}
+          }
+        },
+        "Wayanad": {
+          "lat": 11.6854, "lon": 76.1320,
+          "talukas": {
+            "Vythiri": {"lat": 11.5515, "lon": 76.0387, "cities": ["Kalpetta", "Vythiri", "Meppadi"]}
+          }
+        },
+        "Alappuzha": {
+          "lat": 9.4981, "lon": 76.3388,
+          "talukas": {
+            "Kuttanad": {"lat": 9.4192, "lon": 76.4375, "cities": ["Alappuzha", "Champakulam"]}
+          }
+        }
+      }
+    },
+    "Odisha": {
+      "lat": 20.9517, "lon": 85.0985, "sdma_helpline": "1070",
+      "districts": {
+        "Khordha": {
+          "lat": 20.2961, "lon": 85.8245,
+          "talukas": {
+            "Bhubaneswar": {"lat": 20.2961, "lon": 85.8245, "cities": ["Bhubaneswar", "Khordha"]}
+          }
+        },
+        "Puri": {
+          "lat": 19.8135, "lon": 85.8312,
+          "talukas": {
+            "Puri": {"lat": 19.8135, "lon": 85.8312, "cities": ["Puri", "Konark"]}
+          }
+        },
+        "Cuttack": {
+          "lat": 20.4625, "lon": 85.8830,
+          "talukas": {
+            "Cuttack": {"lat": 20.4625, "lon": 85.8830, "cities": ["Cuttack"]}
+          }
+        },
+        "Balasore": {
+          "lat": 21.4942, "lon": 86.9317,
+          "talukas": {
+            "Balasore": {"lat": 21.4942, "lon": 86.9317, "cities": ["Balasore", "Chandipur"]}
+          }
+        }
+      }
+    },
+    "West Bengal": {
+      "lat": 22.9868, "lon": 87.8550, "sdma_helpline": "1070",
+      "districts": {
+        "Kolkata": {
+          "lat": 22.5726, "lon": 88.3639,
+          "talukas": {
+            "Kolkata": {"lat": 22.5726, "lon": 88.3639, "cities": ["Kolkata", "Salt Lake", "Howrah"]}
+          }
+        },
+        "South 24 Parganas": {
+          "lat": 22.1352, "lon": 88.4016,
+          "talukas": {
+            "Canning": {"lat": 22.3106, "lon": 88.6656, "cities": ["Canning", "Kakdwip", "Sagar Island"]}
+          }
+        },
+        "Darjeeling": {
+          "lat": 27.0410, "lon": 88.2663,
+          "talukas": {
+            "Darjeeling": {"lat": 27.0410, "lon": 88.2663, "cities": ["Darjeeling", "Siliguri"]}
+          }
+        }
+      }
+    },
+    "Gujarat": {
+      "lat": 22.2587, "lon": 71.1924, "sdma_helpline": "1070",
+      "districts": {
+        "Ahmedabad": {
+          "lat": 23.0225, "lon": 72.5714,
+          "talukas": {
+            "Ahmedabad City": {"lat": 23.0225, "lon": 72.5714, "cities": ["Ahmedabad", "Gandhinagar"]}
+          }
+        },
+        "Surat": {
+          "lat": 21.1702, "lon": 72.8311,
+          "talukas": {
+            "Surat City": {"lat": 21.1702, "lon": 72.8311, "cities": ["Surat", "Hazira"]}
+          }
+        },
+        "Kachchh": {
+          "lat": 23.2420, "lon": 69.6669,
+          "talukas": {
+            "Bhuj": {"lat": 23.2420, "lon": 69.6669, "cities": ["Bhuj", "Gandhidham", "Mundra"]}
+          }
+        }
+      }
+    },
+    "Delhi": {
+      "lat": 28.6139, "lon": 77.2090, "sdma_helpline": "1077",
+      "districts": {
+        "New Delhi": {
+          "lat": 28.6139, "lon": 77.2090,
+          "talukas": {
+            "Chanakyapuri": {"lat": 28.5973, "lon": 77.1856, "cities": ["New Delhi", "Connaught Place"]}
+          }
+        },
+        "South Delhi": {
+          "lat": 28.5245, "lon": 77.2066,
+          "talukas": {
+            "Saket": {"lat": 28.5245, "lon": 77.2066, "cities": ["Saket", "Hauz Khas", "Dwarka"]}
+          }
+        },
+        "East Delhi": {
+          "lat": 28.6279, "lon": 77.2948,
+          "talukas": {
+            "Preet Vihar": {"lat": 28.6279, "lon": 77.2948, "cities": ["Preet Vihar", "Mayur Vihar", "Laxmi Nagar"]}
+          }
+        }
+      }
+    },
+    "Karnataka": {
+      "lat": 15.3173, "lon": 75.7139, "sdma_helpline": "1070",
+      "districts": {
+        "Bengaluru Urban": {
+          "lat": 12.9716, "lon": 77.5946,
+          "talukas": {
+            "Bengaluru North": {"lat": 12.9716, "lon": 77.5946, "cities": ["Bengaluru", "Whitefield", "Electronic City", "Hebbal"]}
+          }
+        },
+        "Dakshina Kannada": {
+          "lat": 12.9141, "lon": 74.8560,
+          "talukas": {
+            "Mangaluru": {"lat": 12.9141, "lon": 74.8560, "cities": ["Mangaluru", "Surathkal"]}
+          }
+        },
+        "Kodagu": {
+          "lat": 12.4244, "lon": 75.7382,
+          "talukas": {
+            "Madikeri": {"lat": 12.4244, "lon": 75.7382, "cities": ["Madikeri"]}
+          }
+        }
+      }
+    },
+    "Telangana": {
+      "lat": 18.1124, "lon": 79.0193, "sdma_helpline": "1070",
+      "districts": {
+        "Hyderabad": {
+          "lat": 17.3850, "lon": 78.4867,
+          "talukas": {
+            "Hyderabad": {"lat": 17.3850, "lon": 78.4867, "cities": ["Hyderabad", "Secunderabad", "HITEC City"]}
+          }
+        }
+      }
+    },
+    "Uttar Pradesh": {
+      "lat": 26.8467, "lon": 80.9462, "sdma_helpline": "1070",
+      "districts": {
+        "Lucknow": {
+          "lat": 26.8467, "lon": 80.9462,
+          "talukas": {
+            "Lucknow": {"lat": 26.8467, "lon": 80.9462, "cities": ["Lucknow"]}
+          }
+        },
+        "Gautam Buddha Nagar": {
+          "lat": 28.5355, "lon": 77.3910,
+          "talukas": {
+            "Dadri": {"lat": 28.5355, "lon": 77.3910, "cities": ["Noida", "Greater Noida"]}
+          }
+        },
+        "Varanasi": {
+          "lat": 25.3176, "lon": 82.9739,
+          "talukas": {
+            "Varanasi": {"lat": 25.3176, "lon": 82.9739, "cities": ["Varanasi"]}
+          }
+        },
+        "Prayagraj": {
+          "lat": 25.4358, "lon": 81.8463,
+          "talukas": {
+            "Sadar": {"lat": 25.4358, "lon": 81.8463, "cities": ["Prayagraj"]}
+          }
+        }
+      }
+    },
+    "Bihar": {
+      "lat": 25.0961, "lon": 85.3131, "sdma_helpline": "1070",
+      "districts": {
+        "Patna": {
+          "lat": 25.5941, "lon": 85.1376,
+          "talukas": {
+            "Patna Sadar": {"lat": 25.5941, "lon": 85.1376, "cities": ["Patna", "Danapur"]}
+          }
+        },
+        "Darbhanga": {
+          "lat": 26.1542, "lon": 85.8918,
+          "talukas": {
+            "Darbhanga": {"lat": 26.1542, "lon": 85.8918, "cities": ["Darbhanga"]}
+          }
+        }
+      }
+    },
+    "Rajasthan": {
+      "lat": 27.0238, "lon": 74.2179, "sdma_helpline": "1070",
+      "districts": {
+        "Jaipur": {
+          "lat": 26.9124, "lon": 75.7873,
+          "talukas": {
+            "Jaipur": {"lat": 26.9124, "lon": 75.7873, "cities": ["Jaipur"]}
+          }
+        },
+        "Jodhpur": {
+          "lat": 26.2389, "lon": 73.0243,
+          "talukas": {
+            "Jodhpur": {"lat": 26.2389, "lon": 73.0243, "cities": ["Jodhpur"]}
+          }
+        }
+      }
+    },
+    "Uttarakhand": {
+      "lat": 30.0668, "lon": 79.0193, "sdma_helpline": "1070",
+      "districts": {
+        "Dehradun": {
+          "lat": 30.3165, "lon": 78.0322,
+          "talukas": {
+            "Dehradun": {"lat": 30.3165, "lon": 78.0322, "cities": ["Dehradun", "Rishikesh", "Mussoorie"]}
+          }
+        },
+        "Chamoli": {
+          "lat": 30.4084, "lon": 79.3210,
+          "talukas": {
+            "Joshimath": {"lat": 30.5506, "lon": 79.5660, "cities": ["Joshimath", "Badrinath", "Gopeshwar"]}
+          }
+        },
+        "Nainital": {
+          "lat": 29.3919, "lon": 79.4542,
+          "talukas": {
+            "Nainital": {"lat": 29.3919, "lon": 79.4542, "cities": ["Nainital", "Haldwani"]}
+          }
+        }
+      }
+    },
+    "Himachal Pradesh": {
+      "lat": 31.1048, "lon": 77.1734, "sdma_helpline": "1070",
+      "districts": {
+        "Shimla": {
+          "lat": 31.1048, "lon": 77.1734,
+          "talukas": {
+            "Shimla Urban": {"lat": 31.1048, "lon": 77.1734, "cities": ["Shimla"]}
+          }
+        },
+        "Kullu": {
+          "lat": 31.9579, "lon": 77.1095,
+          "talukas": {
+            "Manali": {"lat": 32.2432, "lon": 77.1892, "cities": ["Manali", "Kullu"]}
+          }
+        }
+      }
+    },
+    "Goa": {
+      "lat": 15.2993, "lon": 74.1240, "sdma_helpline": "1070",
+      "districts": {
+        "North Goa": {"lat": 15.5553, "lon": 73.8567, "talukas": {"Tiswadi": {"lat": 15.4909, "lon": 73.8278, "cities": ["Panaji", "Mapusa"]}}},
+        "South Goa": {"lat": 15.2832, "lon": 73.9862, "talukas": {"Salcete": {"lat": 15.2832, "lon": 73.9862, "cities": ["Margao", "Vasco da Gama"]}}}
+      }
+    },
+    "Madhya Pradesh": {
+      "lat": 22.9734, "lon": 78.6569, "sdma_helpline": "1070",
+      "districts": {
+        "Bhopal": {"lat": 23.2599, "lon": 77.4126, "talukas": {"Huzur": {"lat": 23.2599, "lon": 77.4126, "cities": ["Bhopal"]}}},
+        "Indore": {"lat": 22.7196, "lon": 75.8577, "talukas": {"Indore": {"lat": 22.7196, "lon": 75.8577, "cities": ["Indore"]}}}
+      }
+    },
+    "Chhattisgarh": {
+      "lat": 21.2787, "lon": 81.8661, "sdma_helpline": "1070",
+      "districts": {
+        "Raipur": {"lat": 21.2514, "lon": 81.6296, "talukas": {"Raipur": {"lat": 21.2514, "lon": 81.6296, "cities": ["Raipur"]}}}
+      }
+    },
+    "Jharkhand": {
+      "lat": 23.6102, "lon": 85.2799, "sdma_helpline": "1070",
+      "districts": {
+        "Ranchi": {"lat": 23.3441, "lon": 85.3096, "talukas": {"Ranchi": {"lat": 23.3441, "lon": 85.3096, "cities": ["Ranchi"]}}}
+      }
+    },
+    "Punjab": {
+      "lat": 31.1471, "lon": 75.3412, "sdma_helpline": "1070",
+      "districts": {
+        "Amritsar": {"lat": 31.6340, "lon": 74.8723, "talukas": {"Amritsar": {"lat": 31.6340, "lon": 74.8723, "cities": ["Amritsar"]}}},
+        "Ludhiana": {"lat": 30.9010, "lon": 75.8573, "talukas": {"Ludhiana": {"lat": 30.9010, "lon": 75.8573, "cities": ["Ludhiana"]}}}
+      }
+    },
+    "Haryana": {
+      "lat": 29.0588, "lon": 76.0856, "sdma_helpline": "1070",
+      "districts": {
+        "Gurugram": {"lat": 28.4595, "lon": 77.0266, "talukas": {"Gurugram": {"lat": 28.4595, "lon": 77.0266, "cities": ["Gurugram"]}}}
+      }
+    },
+    "Jammu and Kashmir": {
+      "lat": 33.7782, "lon": 76.5762, "sdma_helpline": "1070",
+      "districts": {
+        "Srinagar": {"lat": 34.0837, "lon": 74.7973, "talukas": {"Srinagar": {"lat": 34.0837, "lon": 74.7973, "cities": ["Srinagar"]}}},
+        "Jammu": {"lat": 32.7266, "lon": 74.8570, "talukas": {"Jammu": {"lat": 32.7266, "lon": 74.8570, "cities": ["Jammu"]}}}
+      }
+    },
+    "Ladakh": {
+      "lat": 34.1526, "lon": 77.5771, "sdma_helpline": "1070",
+      "districts": {
+        "Leh": {"lat": 34.1526, "lon": 77.5771, "talukas": {"Leh": {"lat": 34.1526, "lon": 77.5771, "cities": ["Leh"]}}}
+      }
+    },
+    "Puducherry": {
+      "lat": 11.9416, "lon": 79.8083, "sdma_helpline": "1070",
+      "districts": {
+        "Puducherry": {"lat": 11.9416, "lon": 79.8083, "talukas": {"Puducherry": {"lat": 11.9416, "lon": 79.8083, "cities": ["Puducherry"]}}}
+      }
+    },
+    "Andaman and Nicobar Islands": {
+      "lat": 11.7401, "lon": 92.6586, "sdma_helpline": "1070",
+      "districts": {
+        "South Andaman": {"lat": 11.6234, "lon": 92.7265, "talukas": {"Port Blair": {"lat": 11.6234, "lon": 92.7265, "cities": ["Sri Vijaya Puram (Port Blair)"]}}}
+      }
+    },
+    "Chandigarh": {
+      "lat": 30.7333, "lon": 76.7794, "sdma_helpline": "1070",
+      "districts": {
+        "Chandigarh": {"lat": 30.7333, "lon": 76.7794, "talukas": {"Chandigarh": {"lat": 30.7333, "lon": 76.7794, "cities": ["Chandigarh"]}}}
+      }
+    },
+    "Dadra and Nagar Haveli and Daman and Diu": {
+      "lat": 20.4283, "lon": 72.8397, "sdma_helpline": "1070",
+      "districts": {
+        "Daman": {"lat": 20.3974, "lon": 72.8328, "talukas": {"Daman": {"lat": 20.3974, "lon": 72.8328, "cities": ["Daman", "Silvassa"]}}}
+      }
+    },
+    "Lakshadweep": {
+      "lat": 10.5667, "lon": 72.6417, "sdma_helpline": "1070",
+      "districts": {
+        "Lakshadweep": {"lat": 10.5667, "lon": 72.6417, "talukas": {"Kavaratti": {"lat": 10.5667, "lon": 72.6417, "cities": ["Kavaratti"]}}}
+      }
+    },
+    "Sikkim": {
+      "lat": 27.5330, "lon": 88.5122, "sdma_helpline": "1070",
+      "districts": {
+        "Gangtok": {"lat": 27.3314, "lon": 88.6138, "talukas": {"Gangtok": {"lat": 27.3314, "lon": 88.6138, "cities": ["Gangtok"]}}}
+      }
+    },
+    "Meghalaya": {
+      "lat": 25.4670, "lon": 91.3662, "sdma_helpline": "1070",
+      "districts": {
+        "East Khasi Hills": {"lat": 25.5788, "lon": 91.8933, "talukas": {"Shillong": {"lat": 25.5788, "lon": 91.8933, "cities": ["Shillong", "Cherrapunji"]}}}
+      }
+    },
+    "Arunachal Pradesh": {
+      "lat": 28.2180, "lon": 94.7278, "sdma_helpline": "1070",
+      "districts": {
+        "Papum Pare": {"lat": 27.0844, "lon": 93.6053, "talukas": {"Itanagar": {"lat": 27.0844, "lon": 93.6053, "cities": ["Itanagar"]}}}
+      }
+    },
+    "Manipur": {
+      "lat": 24.6637, "lon": 93.9063, "sdma_helpline": "1070",
+      "districts": {
+        "Imphal West": {"lat": 24.8170, "lon": 93.9368, "talukas": {"Imphal": {"lat": 24.8170, "lon": 93.9368, "cities": ["Imphal"]}}}
+      }
+    },
+    "Mizoram": {
+      "lat": 23.1645, "lon": 92.9376, "sdma_helpline": "1070",
+      "districts": {
+        "Aizawl": {"lat": 23.7271, "lon": 92.7176, "talukas": {"Aizawl": {"lat": 23.7271, "lon": 92.7176, "cities": ["Aizawl"]}}}
+      }
+    },
+    "Nagaland": {
+      "lat": 26.1584, "lon": 94.5624, "sdma_helpline": "1070",
+      "districts": {
+        "Kohima": {"lat": 25.6751, "lon": 94.1086, "talukas": {"Kohima": {"lat": 25.6751, "lon": 94.1086, "cities": ["Kohima", "Dimapur"]}}}
+      }
+    },
+    "Tripura": {
+      "lat": 23.9408, "lon": 91.9882, "sdma_helpline": "1070",
+      "districts": {
+        "West Tripura": {"lat": 23.8315, "lon": 91.2868, "talukas": {"Agartala": {"lat": 23.8315, "lon": 91.2868, "cities": ["Agartala"]}}}
+      }
+    }
+  }
+}

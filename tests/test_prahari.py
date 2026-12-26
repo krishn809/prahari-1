@@ -159,6 +159,53 @@ class TestPrahari(unittest.TestCase):
         for k in ("mumbai", "chennai", "bay_of_bengal"):
             self.assertIn(k, sites)
 
+        # Emergency Intelligence Guide & SOS
+        locs = cl.get("/emergency/locations")
+        self.assertEqual(locs.status_code, 200)
+        self.assertEqual(len(locs.json()["helplines"]), 5)
+        self.assertGreater(len(locs.json()["locations"]), 20)
+
+        srch = cl.get("/emergency/search?q=Palghar")
+        self.assertEqual(srch.status_code, 200)
+        self.assertGreaterEqual(len(srch.json()["results"]), 1)
+
+        guide = cl.post("/emergency/guide", json={
+            "state": "Maharashtra",
+            "district": "Palghar",
+            "taluka": "Palghar",
+            "city": "Palghar",
+            "emergency_type": "Flood / Waterlogging",
+            "people_affected": 4,
+            "danger_level": "Yes — immediate danger",
+            "description": "Water entered ground floor near main road, elderly person needs assistance.",
+        })
+        self.assertEqual(guide.status_code, 200)
+        gj = guide.json()
+        self.assertIn("verified_facts", gj)
+        self.assertIn("ai_guidance", gj)
+        self.assertEqual(gj["ai_guidance"]["priority_level"], "CRITICAL")
+        self.assertGreaterEqual(len(gj["ai_guidance"]["immediate_steps"]), 3)
+
+        sos = cl.post("/emergency/sos", json={
+            "state": "Maharashtra",
+            "district": "Mumbai Suburban",
+            "taluka": "Kurla",
+            "city": "Mumbai (Kurla East)",
+            "emergency_type": "Flood / Waterlogging",
+            "people_affected": 5,
+            "danger_level": "Yes — immediate danger",
+            "description": "Family stranded on first floor near Mithi River.",
+        })
+        self.assertEqual(sos.status_code, 200)
+        sj = sos.json()
+        self.assertTrue(sj["sos_id"].startswith("SOS-"))
+        self.assertEqual(sj["zone"], "MUM")
+        self.assertIn("share_text", sj)
+        # Confirm SOS logged in PRAHARI incidents & audit trail
+        after = cl.get("/state").json()
+        self.assertTrue(any(i["incident_id"] == sj["incident_id"] for i in after["incidents"]))
+        self.assertTrue(any(a["action"] == "sos_triggered" for a in after["audit"]))
+
     def test_benchmark_30_seeds(self):
         r = run_bench(30, self.cfg)
         self.assertEqual(r["seeds"], 30)
