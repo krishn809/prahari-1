@@ -65,35 +65,9 @@ In the first hours of a disaster:
 
 ## 4. Architecture
 
-```mermaid
-flowchart TB
-    subgraph Sources
-        A[Live / cached CAP XML alerts]
-        B[English & Hindi reports]
-        C[Open-Meteo weather / marine + sensors]
-    end
-    subgraph Intelligence
-        D[intake.py & live.py: fetch, parse, dedup]
-        E[extract.py: rules / optional LLM]
-        F[estimate_demand & recon queue]
-    end
-    subgraph Strategy
-        G[router.py: Dijkstra]
-        H[ration.py: OR-Tools / SciPy MILP / fair_py]
-        I[check.py: independent safety gate]
-    end
-    J{Human approval}
-    subgraph Fleet
-        K[orch.py: auction & state machine]
-        L[5 simulated robots]
-    end
-    A & B & C --> D --> E --> F --> H
-    G --> H --> I --> J
-    J -->|approved| K --> L
-    J -->|rejected with reason| H
-    E -->|low confidence| K
-    L -->|telemetry & task events| M[FastAPI + WS / Polling + SQLite]
-    M --> N[Offline Web Control Room]
+<p align="center">
+  <img src="PRAHARI_arch.jpeg" alt="PRAHARI Architecture diagram" width="420">
+</p>
 ```
 
 ### Autonomy levels
