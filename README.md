@@ -1,4 +1,5 @@
 # PRAHARI: Crisis Intelligence & Master Strategy Engine
+
 <p align="center">
   <img src="./web/logo.jpg" alt="PRAHARI — Crisis Intelligence & Master Strategy" width="420">
 </p>
