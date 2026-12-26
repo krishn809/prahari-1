@@ -328,7 +328,3 @@ All numbers below are from automated runs on the synthetic `flood_city` scenario
 - **Prototype disclaimer:** this is a decision-support prototype validated in simulation only, not certified emergency-response software.
 
 ---
-
-## Licence
-
-Apache-2.0 (suggested).
