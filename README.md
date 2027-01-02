@@ -1,8 +1,8 @@
+# PRAHARI: Crisis Intelligence & Master Strategy Engine
+
 <p align="center">
   <img src="./web/logo.jpg" alt="PRAHARI — Crisis Intelligence & Master Strategy" width="420">
 </p>
-
-# PRAHARI: Crisis Intelligence & Master Strategy Engine
 
 > **Sense → Decide → Approve → Act → Re-plan.** An adaptive decision engine that rations scarce resources and orchestrates autonomous robots during extreme crises, with a human in command.
 
